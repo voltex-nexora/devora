@@ -3,10 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- ADR-003: Workflow State & Lifecycle Management.
 - ADR-002: Agent Communication Protocol (v0.3.0-dev) with a formal message JSON Schema.
 - Documentation index, contribution guide, security policy, and issue and pull request templates.
 - ADR-001: parallel execution, task states, and recovery requirements.
 
 ### Changed
+- State definitions now live only in ADR-003; ADR-001, ADR-002, and the System Architecture reference it.
 - README restructured with navigation, project status, and roadmap.
 - Aligned components and control flow between ADR-001 and the System Architecture.

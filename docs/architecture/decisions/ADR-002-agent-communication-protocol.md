@@ -4,7 +4,7 @@
 **Title:** Agent Communication Protocol  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.0-dev  
+**Document Version:** 0.3.1-dev  
 **Protocol Version:** 0.1  
 **Status:** Proposed  
 **Review Status:** Pending  
@@ -509,7 +509,7 @@ RECORD RESULT AND UPDATE TASK STATE
 RECOVERY: retry with a new attempt_id (within ADR-001 limits) or escalate.
 ```
 
-This is a logical communication lifecycle. Exact task-state transitions are governed by the workflow state management specification.
+This is a logical communication lifecycle. Exact task-state transitions are governed by [ADR-003](ADR-003-workflow-state-lifecycle.md).
 
 ## 11. Acknowledgement Model
 
@@ -917,12 +917,12 @@ Implementation acceptance additionally requires passing the corresponding automa
 | Envelope and payload schemas | Ready | Formal JSON Schema available |
 | Routing and identity checks (in-process) | Ready | Sections 8.1 and 14 |
 | Duplicate detection and ordering | Partially ready | Timeout and retention values to be set in configuration; storage technology not chosen |
-| Task state transitions | Blocked | Depends on ADR-003 |
+| Task state transitions | Defined, pending review | ADR-003 is Proposed |
 | Approval authorization policy | Blocked | Depends on ADR-006 |
 | Programming language | Open | Not yet selected |
 | Code and automated tests | Not started | Test cases listed in section 20.2 |
 
-Phases 1 and 2 of the implementation plan can start once a programming language is chosen. State-changing and approval behavior must wait for ADR-003 and ADR-006.
+Phases 1 and 2 of the implementation plan can start once a programming language is chosen. State-changing behavior must wait for ADR-003 to be accepted, and approval behavior for ADR-006.
 
 ## 22. Dependencies and Related Decisions
 
@@ -955,7 +955,7 @@ Any significant changes to the protocol must be documented through an updated AD
 | Property | Value |
 |---|---|
 | ADR ID | VD-ADR-002 |
-| Document Version | 0.3.0-dev |
+| Document Version | 0.3.1-dev |
 | Protocol Version | 0.1 |
 | Status | Proposed |
 | Review Status | Pending |

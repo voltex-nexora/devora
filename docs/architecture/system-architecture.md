@@ -2,7 +2,7 @@
 # VOLTEX DEVORA — System Architecture
 
 **Document ID:** VD-ARCH-001  
-**Document Version:** 0.2.0-dev  
+**Document Version:** 0.3.0-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Organization:** VOLTEX NEXORA  
@@ -38,7 +38,7 @@ Each layer has defined responsibilities and communicates through structured inte
                   |
      +------------+------------+
      |            |            |
-TASK MANAGER  AGENT REGISTRY  STATE MANAGER
+TASK MANAGER  AGENT REGISTRY  STATE MANAGER ---> PERSISTENCE
                   |
                   v
              AGENT LAYER
@@ -302,20 +302,9 @@ Every workflow should maintain an identifiable execution state and traceable tas
 
 ### 8.1 Workflow States
 
-| State | Description |
-|---|---|
-| CREATED | Workflow initialized |
-| PLANNING | Requirements and tasks being prepared |
-| READY | Tasks ready for execution |
-| RUNNING | Agents executing assigned tasks |
-| REVIEW | Outputs undergoing review |
-| VERIFICATION | Tests and validation in progress |
-| WAITING_APPROVAL | Human decision required |
-| COMPLETED | Workflow successfully completed |
-| FAILED | Workflow execution failed |
-| CANCELLED | Workflow cancelled |
+Workflow and task states and their transitions are defined only in [ADR-003: Workflow State & Lifecycle Management](decisions/ADR-003-workflow-state-lifecycle.md).
 
-State transitions and validation rules will be defined in the workflow specification.
+---
 
 ## 9. Human Supervision and Approval
 
@@ -400,7 +389,7 @@ Important architectural decisions will be documented separately using Architectu
 |---|---|---|
 | ADR-001 | Orchestrator Design | Proposed |
 | ADR-002 | Agent Communication Protocol | Proposed |
-| ADR-003 | Workflow State Management | Proposed |
+| ADR-003 | Workflow State & Lifecycle Management | Proposed |
 | ADR-004 | Model Provider Abstraction | Proposed |
 | ADR-005 | Execution Isolation Strategy | Proposed |
 | ADR-006 | Human Approval and Permission Model | Proposed |
@@ -415,7 +404,7 @@ Planned files:
 
 - `ADR-001-orchestrator-design.md`
 - `ADR-002-agent-communication-protocol.md`
-- `ADR-003-workflow-state-management.md`
+- `ADR-003-workflow-state-lifecycle.md`
 - `ADR-004-model-provider-abstraction.md`
 - `ADR-005-execution-isolation.md`
 - `ADR-006-human-approval-model.md`
@@ -449,7 +438,7 @@ The initial implementation must consider:
 
 ## 14. Document Status and Versioning
 
-**Document Version:** 0.2.0-dev  
+**Document Version:** 0.3.0-dev  
 **Document Status:** Proposed  
 **Review Status:** Pending
 

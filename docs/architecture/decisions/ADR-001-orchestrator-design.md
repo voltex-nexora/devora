@@ -5,7 +5,7 @@
 **Title:** Orchestrator Design  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.2.0-dev  
+**Document Version:** 0.3.0-dev  
 **Status:** Proposed  
 **Decision Type:** Core Architecture  
 **Related Document:** `docs/architecture/system-architecture.md`
@@ -209,46 +209,11 @@ Tasks with unresolved dependencies must not be executed.
 
 ## 8. Workflow State Management
 
-The Orchestrator will coordinate workflow states.
+The Orchestrator coordinates workflow and task states through the State Manager.
 
-| State | Description |
-|---|---|
-| CREATED | Workflow initialized |
-| PLANNING | Requirements and tasks being prepared |
-| READY | Workflow ready for execution |
-| RUNNING | Agents executing tasks |
-| REVIEW | Outputs undergoing review |
-| VERIFICATION | Testing and validation |
-| WAITING_APPROVAL | Human decision required |
-| COMPLETED | Workflow successfully completed |
-| FAILED | Workflow execution failed |
-| CANCELLED | Workflow cancelled |
+[ADR-003: Workflow State & Lifecycle Management](ADR-003-workflow-state-lifecycle.md) is the authoritative source for workflow states, task states, transitions, persistence, and recovery rules.
 
-### 8.1 State Management Rules
-
-- Every workflow must have a valid current state.
-- State changes must be validated.
-- Every state transition must be recorded.
-- Failed workflows must retain their execution history.
-- Cancelled workflows must not continue normal execution.
-- Completed workflows must contain a final execution result.
-
-### 8.2 Task States
-
-| State | Description |
-|---|---|
-| PENDING | Waiting for dependencies |
-| READY | Eligible for scheduling |
-| WAITING_APPROVAL | Human decision required |
-| RUNNING | Assigned agent executing |
-| VALIDATING | Result under validation, review, or testing |
-| COMPLETED | Result accepted |
-| FAILED | Retry limit exceeded or non-recoverable error |
-| CANCELLED | Cancelled or rejected |
-
-A retried task returns to READY with a new attempt ID.
-
-Detailed transition rules will be defined in the Workflow State Management specification.
+---
 
 ## 9. Result Validation and Feedback
 
@@ -480,7 +445,7 @@ Implementation completion is not implied by acceptance of this ADR.
 
 1. `docs/architecture/system-architecture.md`
 2. ADR-002: Agent Communication Protocol
-3. ADR-003: Workflow State Management
+3. [ADR-003: Workflow State & Lifecycle Management](ADR-003-workflow-state-lifecycle.md)
 4. ADR-005: Execution Isolation Strategy
 5. ADR-006: Human Approval and Permission Model
 
@@ -489,7 +454,7 @@ Related ADRs are planned documents and will be linked when created.
 ## 20. Document Status
 
 **ADR ID:** VD-ADR-001  
-**Version:** 0.2.0-dev  
+**Version:** 0.3.0-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Implementation Status:** Not Started
