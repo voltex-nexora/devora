@@ -221,21 +221,7 @@ Agents will communicate through structured messages coordinated by the Orchestra
 
 ### 6.2 Proposed Message Schema
 
-```json
-{
-  "message_id": "MSG-001",
-  "task_id": "TASK-001",
-  "workflow_id": "WF-001",
-  "sender": "ORCHESTRATOR",
-  "receiver": "AG-02",
-  "message_type": "task_assignment",
-  "payload": {},
-  "timestamp": "ISO-8601",
-  "status": "pending"
-}
-```
-
-This is a conceptual schema. The final implementation will define strict data types, validation rules, and versioning.
+The message envelope, message types, and reliability rules are defined in [ADR-002](decisions/ADR-002-agent-communication-protocol.md).
 
 ### 6.3 Communication Flow
 

@@ -23,7 +23,7 @@ An Engineering Initiative by **VOLTEX NEXORA**
 
 > **Current status:** Design phase. This repository contains architecture documents only; no implementation code exists yet.
 
-**Documentation:** [System Architecture](docs/architecture/system-architecture.md) · [ADR-001: Orchestrator Design](docs/architecture/decisions/ADR-001-orchestrator-design.md)
+**Documentation:** [System Architecture](docs/architecture/system-architecture.md) · [ADR-001: Orchestrator Design](docs/architecture/decisions/ADR-001-orchestrator-design.md) · [ADR-002: Communication Protocol](docs/architecture/decisions/ADR-002-agent-communication-protocol.md)
 
 ## 1. Project Overview
 
