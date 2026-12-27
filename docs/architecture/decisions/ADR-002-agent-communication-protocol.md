@@ -4,7 +4,7 @@
 **Title:** Agent Communication Protocol  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.2.0-dev  
+**Document Version:** 0.3.0-dev  
 **Protocol Version:** 0.1  
 **Status:** Proposed  
 **Review Status:** Pending  
@@ -80,6 +80,21 @@ COMMUNICATION LAYER
 
 All agent messages return through the Communication Layer.
 Agents never communicate directly with one another.
+```
+
+The same topology, showing all eight agents:
+
+```mermaid
+flowchart LR
+    O[Orchestrator] <--> C[Communication Layer]
+    C <--> A1[AG-01 Planner]
+    C <--> A2[AG-02 Architect]
+    C <--> A3[AG-03 Coder]
+    C <--> A4[AG-04 Dependency / Infra]
+    C <--> A5[AG-05 Reviewer]
+    C <--> A6[AG-06 Security]
+    C <--> A7[AG-07 QA / Test]
+    C <--> A8[AG-08 Release / Docs]
 ```
 
 ### 3.2 Communication Components
@@ -169,6 +184,10 @@ Every communication message must follow a common envelope structure.
 Message envelopes must remain immutable after submission.
 
 Delivery and processing status must be tracked separately by the Communication Layer.
+
+### 5.4 Formal JSON Schema
+
+The machine-readable contract for the envelope and every payload is [agent-message.schema.json](../../specifications/agent-message.schema.json) (JSON Schema draft 2020-12). If an example in this ADR differs from the schema, the schema applies.
 
 ## 6. Message Identification and Correlation
 
@@ -393,6 +412,18 @@ The Communication Layer must verify that the sender is the agent assigned to the
 
 The sender field alone must not be treated as proof of identity. With the in-process transport, the Communication Layer gives each agent a dedicated channel bound to its registered ID and rejects messages whose `sender` does not match that channel. A future network transport must use authenticated connections.
 
+**Registry validation order.** A message from an agent is accepted only if every check passes:
+
+| Step | Check | On failure |
+|---|---|---|
+| 1 | Sender matches the bound channel | UNAUTHORIZED_SENDER |
+| 2 | Agent ID is registered and enabled | UNAUTHORIZED_SENDER |
+| 3 | Schema version is supported by the agent and the Orchestrator | UNSUPPORTED_VERSION |
+| 4 | Message matches the JSON Schema | INVALID_MESSAGE |
+| 5 | Agent is assigned to the task and active attempt | UNAUTHORIZED_SENDER |
+
+Before assignment, the Orchestrator must also confirm that the agent is available and supports the task type.
+
 ### 8.2 Communication Restrictions
 
 - Agents cannot directly route messages to other agents.
@@ -583,6 +614,8 @@ Messages from separate tasks may be processed concurrently when permitted by the
 - Concurrent state updates must preserve consistency.
 - Conflicting writes must be serialized or rejected safely.
 
+**Processing model.** Messages of one attempt are processed one at a time. Different attempts may be processed in parallel. Each task record carries a version number: a state update succeeds only if the version is unchanged since it was read, otherwise the record is re-read and the transition re-validated. A `task_result` arriving after cancellation is ignored and logged.
+
 ### 13.3 Consistency
 
 The Communication Layer and State Manager must coordinate state-changing operations.
@@ -684,6 +717,14 @@ The Agent Registry must maintain the protocol versions supported by each agent.
 - Unsupported versions must be rejected.
 - Version compatibility must be checked before task execution.
 - Agents must not silently interpret unknown required fields.
+
+| Sender version | Receiver supports | Result |
+|---|---|---|
+| 0.1 | 0.1 | Accepted |
+| 0.2 | 0.1 only | Rejected with UNSUPPORTED_VERSION |
+| 0.1 | 0.1 and 0.2 | Processed as 0.1 |
+
+Before version 1.0, versions must match exactly. Unknown fields are rejected. The Orchestrator selects a version supported by both sides before assigning a task.
 
 ### 16.3 Migration
 
@@ -832,6 +873,22 @@ The implementation must include:
 - Secret leakage checks.
 - Approval bypass prevention.
 
+### 20.2 Key Test Cases
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| T-01 | Valid assignment and acknowledgement | Task starts |
+| T-02 | Missing required field | INVALID_MESSAGE, no state change |
+| T-03 | Unsupported version | UNSUPPORTED_VERSION |
+| T-04 | Agent sends under another agent's ID | UNAUTHORIZED_SENDER, event logged |
+| T-05 | Same message_id delivered twice | One state change |
+| T-06 | Result from an old attempt | Ignored and logged |
+| T-07 | Sequence 1 then 3, 2 never arrives | SEQUENCE_GAP after timeout |
+| T-08 | Operation with expired or mismatched approval | Not executed |
+| T-09 | Two writes to one task record | One succeeds, the other re-validates |
+| T-10 | No acknowledgement | Retry or escalation per ADR-001 |
+| T-11 | Restart, then duplicate delivery | Duplicate still detected |
+
 ## 21. Acceptance Criteria
 
 This ADR may be considered implementation-ready when:
@@ -884,7 +941,7 @@ Any significant changes to the protocol must be documented through an updated AD
 | Property | Value |
 |---|---|
 | ADR ID | VD-ADR-002 |
-| Document Version | 0.2.0-dev |
+| Document Version | 0.3.0-dev |
 | Protocol Version | 0.1 |
 | Status | Proposed |
 | Review Status | Pending |
