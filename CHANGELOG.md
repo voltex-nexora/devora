@@ -10,5 +10,10 @@
 
 ### Changed
 - State definitions now live only in ADR-003; ADR-001, ADR-002, and the System Architecture reference it.
+- README and documentation index updated with ADR-003 links.
 - README restructured with navigation, project status, and roadmap.
 - Aligned components and control flow between ADR-001 and the System Architecture.
+
+### Fixed
+- Corrected the outdated ADR-003 title and filename references.
+- Removed duplicate workflow and task state definitions outside ADR-003.

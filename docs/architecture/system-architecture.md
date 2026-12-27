@@ -302,7 +302,9 @@ Every workflow should maintain an identifiable execution state and traceable tas
 
 ### 8.1 Workflow States
 
-Workflow and task states and their transitions are defined only in [ADR-003: Workflow State & Lifecycle Management](decisions/ADR-003-workflow-state-lifecycle.md).
+Workflows and tasks have separate state machines, managed by the Orchestrator through the State Manager. A workflow moves from creation through planning, execution, and final checks to a completed, failed, or cancelled outcome, and may be paused or waiting on the way. Each task is tracked individually from creation through assignment, execution, and validation.
+
+The state names and allowed transitions are defined only in [ADR-003: Workflow State & Lifecycle Management](decisions/ADR-003-workflow-state-lifecycle.md).
 
 ---
 
