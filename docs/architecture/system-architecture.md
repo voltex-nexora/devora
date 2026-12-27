@@ -2,7 +2,7 @@
 # VOLTEX DEVORA — System Architecture
 
 **Document ID:** VD-ARCH-001  
-**Document Version:** 0.1.0-dev  
+**Document Version:** 0.2.0-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Organization:** VOLTEX NEXORA  
@@ -31,47 +31,37 @@ Each layer has defined responsibilities and communicates through structured inte
 ### 2.1 High-Level Architecture
 
 ```text
-                 HUMAN SUPERVISION
-                         |
-                         v
-                CENTRAL ORCHESTRATOR
-                         |
-              WORKFLOW COORDINATION
-                         |
-          +--------------+--------------+
-          |              |              |
-          v              v              v
-      TASK MANAGER   AGENT REGISTRY   STATE MANAGER
-          |              |              |
-          +--------------+--------------+
-                         |
-                         v
-                   AGENT LAYER
-                         |
-          +--------------+--------------+
-          |              |              |
-          v              v              v
-       PLANNER       ARCHITECT         CODER
-          |              |              |
-          +--------------+--------------+
-                         |
-                         v
-                DEPENDENCY / INFRA
-                         |
-                         v
-                 REVIEW & SECURITY
-                         |
-                         v
-                    QA / TEST
-                         |
-                         v
-                   RELEASE / DOCS
-                         |
-                         v
-                  EXECUTION LAYER
-                         |
-                         v
-                VERIFICATION & REPORTS
+          HUMAN SUPERVISION
+                  |
+                  v
+         CENTRAL ORCHESTRATOR
+                  |
+     +------------+------------+
+     |            |            |
+TASK MANAGER  AGENT REGISTRY  STATE MANAGER
+                  |
+                  v
+             AGENT LAYER
+                  |
+               PLANNER
+                  |
+              ARCHITECT
+                  |
+                CODER
+                  |
+         DEPENDENCY / INFRA
+                  |
+          REVIEW & SECURITY
+                  |
+              QA / TEST
+                  |
+            RELEASE / DOCS
+                  |
+                  v
+           EXECUTION LAYER
+                  |
+                  v
+        VERIFICATION & REPORTS
 ```
 
 *Conceptual architecture. Final component interactions will be validated during implementation.*
@@ -145,6 +135,8 @@ The system is divided into independent logical components coordinated by the Orc
 - The Verification Layer validates outputs.
 - The Human Control Interface manages approval checkpoints.
 - The Observability Layer records relevant system events.
+
+Workflow control, task scheduling, and dependency management are internal parts of the Orchestrator (COMP-002); see ADR-001.
 
 ### 4.3 Component Design Requirements
 
@@ -234,8 +226,8 @@ Agents will communicate through structured messages coordinated by the Orchestra
   "message_id": "MSG-001",
   "task_id": "TASK-001",
   "workflow_id": "WF-001",
-  "source_agent": "AG-01",
-  "target_agent": "AG-02",
+  "sender": "ORCHESTRATOR",
+  "receiver": "AG-02",
   "message_type": "task_assignment",
   "payload": {},
   "timestamp": "ISO-8601",
@@ -313,11 +305,12 @@ The proposed workflow lifecycle:
 3. Tasks decomposed.
 4. Architecture and dependencies established.
 5. Tasks assigned to specialized agents.
-6. Implementation performed.
-7. Code reviewed and security assessed.
-8. Testing and verification completed.
-9. Human approval obtained where required.
-10. Final report generated.
+6. Human approval obtained before any sensitive operation.
+7. Implementation performed.
+8. Code reviewed and security assessed.
+9. Testing and verification completed.
+10. Final human approval obtained where required.
+11. Final report generated.
 
 Every workflow should maintain an identifiable execution state and traceable task history.
 
@@ -470,7 +463,7 @@ The initial implementation must consider:
 
 ## 14. Document Status and Versioning
 
-**Document Version:** 0.1.0-dev  
+**Document Version:** 0.2.0-dev  
 **Document Status:** Proposed  
 **Review Status:** Pending
 

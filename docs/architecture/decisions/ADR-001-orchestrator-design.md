@@ -5,7 +5,7 @@
 **Title:** Orchestrator Design  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.1.0-dev  
+**Document Version:** 0.2.0-dev  
 **Status:** Proposed  
 **Decision Type:** Core Architecture  
 **Related Document:** `docs/architecture/system-architecture.md`
@@ -36,6 +36,8 @@ The Orchestrator will remain responsible for workflow decisions and execution co
 
 The initial implementation will follow a modular design so that internal components can evolve independently.
 
+Workflow execution will support both sequential and parallel task execution. Independent tasks (no unresolved dependencies and no resource conflicts) may run concurrently. A resource conflict exists when two tasks need to write to the same file, branch, environment, or configuration. Concurrency must not violate dependency ordering, state consistency, or approval requirements.
+
 ## 3. Core Responsibilities
 
 The Orchestrator will be responsible for:
@@ -53,6 +55,8 @@ The Orchestrator will be responsible for:
 11. Managing human approval checkpoints.
 12. Aggregating final results.
 13. Generating workflow execution reports.
+14. Coordinating concurrent task execution while enforcing dependency ordering and resource conflict rules.
+15. Ensuring idempotent handling of task assignments and state updates.
 
 The Orchestrator must not replace the specialized responsibilities of individual agents.
 
@@ -60,81 +64,77 @@ The Orchestrator must not replace the specialized responsibilities of individual
 
 The Orchestrator will coordinate the following logical components.
 
-| Component | Responsibility |
-|---|---|
-| Workflow Controller | Controls the overall workflow lifecycle |
-| Task Manager | Creates and manages tasks |
-| Agent Registry | Maintains agent identities and capabilities |
-| Task Scheduler | Determines task execution order |
-| Dependency Manager | Tracks task dependencies |
-| State Manager | Maintains workflow and task states |
-| Communication Layer | Routes structured messages |
-| Result Validator | Validates agent outputs |
-| Approval Manager | Handles human approval checkpoints |
-| Event Logger | Records workflow events |
+| Component | Responsibility | Architecture Reference |
+|---|---|---|
+| Workflow Controller | Manages the workflow lifecycle inside the Orchestrator | COMP-002 |
+| Task Scheduler | Determines task execution order | COMP-002 |
+| Dependency Manager | Tracks dependencies and detects cycles | COMP-002 |
+| Agent Registry | Maintains agent identities and capabilities | COMP-003 |
+| Task Manager | Creates and manages tasks | COMP-004 |
+| State Manager | Maintains workflow and task states | COMP-005 |
+| Communication Layer | Routes structured messages | COMP-006 |
+| Execution Manager | Controls tool and task execution | COMP-007 |
+| Verification Layer | Validates agent outputs | COMP-008 |
+| Human Control Interface | Handles approval checkpoints | COMP-009 |
+| Observability Layer | Records workflow events | COMP-010 |
+
+All components use the shared models and interfaces of the Core Engine (COMP-001).
 
 These are logical responsibilities. They do not require separate processes or services in the initial implementation.
+
+The Communication Layer carries structured, schema-validated messages. The message schema, envelope, and transport will be defined in ADR-002.
+
+The Task Scheduler must support a configurable concurrency limit. It must not schedule tasks with unresolved dependencies or conflicting resources, and must reject dependency cycles. The State Manager must apply state updates atomically and serialize conflicting writes to the same record.
 
 ## 5. High-Level Control Flow
 
 The proposed execution flow is:
 
 ```text
-             USER REQUEST
-                  |
-                  v
-           ORCHESTRATOR
-                  |
-                  v
-          REQUEST ANALYSIS
-                  |
-                  v
-            TASK MANAGER
-                  |
-                  v
-          TASK DECOMPOSITION
-                  |
-                  v
-           TASK SCHEDULER
-                  |
-                  v
-            AGENT REGISTRY
-                  |
-                  v
-          AGENT ASSIGNMENT
-                  |
-                  v
-           AGENT EXECUTION
-                  |
-                  v
-          RESULT VALIDATION
-                  |
-           +------+------+
-           |             |
-           v             v
-        VALID         INVALID
-           |             |
-           |             v
-           |       CONTROLLED
-           |         FEEDBACK
-           |             |
-           |             v
-           |       REASSIGN TASK
-           |             |
-           +-------------+
-                  |
-                  v
-          REVIEW & TESTING
-                  |
-                  v
-          HUMAN APPROVAL
-           WHEN REQUIRED
-                  |
-                  v
-          RESULT AGGREGATION
-                  |
-                  v
-           FINAL REPORT
+USER REQUEST
+     |
+     v
+ORCHESTRATOR: initialize workflow
+     |
+     v
+PLANNER AGENT: analyze and decompose
+     |
+     v
+TASK MANAGER: create tasks
+     |
+     v
+TASK SCHEDULER: pick eligible tasks  <-------------+
+     |                                             |
+     v                                             |
+AGENT ASSIGNMENT (from Agent Registry)             |
+     |                                             |
+     v                                             |
+APPROVAL (before any sensitive operation)          |
+     |               \                             |
+  approved or        rejected: do not execute,     |
+  not required       replan or cancel              |
+     |                                             |
+     v                                             |
+AGENT EXECUTION                                    |
+     |                                             |
+     v                                             |
+RESULT VALIDATION -- invalid --> RETRY CHECK ------+
+     |                               ^      (within limit)
+   valid                             |
+     |                               |
+     v                               |
+REVIEW, SECURITY, TESTING -- failed -+
+     |
+   passed                      RETRY CHECK: limit
+     |                         exceeded --> escalate
+     v                         to human
+FINAL APPROVAL WHEN REQUIRED
+     |
+     v
+RESULT AGGREGATION
+     |
+     v
+FINAL REPORT
 ```
 
 This is a conceptual control flow. Exact interfaces and execution mechanisms will be finalized during implementation.
@@ -233,6 +233,21 @@ The Orchestrator will coordinate workflow states.
 - Cancelled workflows must not continue normal execution.
 - Completed workflows must contain a final execution result.
 
+### 8.2 Task States
+
+| State | Description |
+|---|---|
+| PENDING | Waiting for dependencies |
+| READY | Eligible for scheduling |
+| WAITING_APPROVAL | Human decision required |
+| RUNNING | Assigned agent executing |
+| VALIDATING | Result under validation, review, or testing |
+| COMPLETED | Result accepted |
+| FAILED | Retry limit exceeded or non-recoverable error |
+| CANCELLED | Cancelled or rejected |
+
+A retried task returns to READY with a new attempt ID.
+
 Detailed transition rules will be defined in the Workflow State Management specification.
 
 ## 9. Result Validation and Feedback
@@ -283,7 +298,8 @@ Examples include:
 
 - Approval requests must identify the requested operation.
 - Approval status must be recorded.
-- Rejected operations must not proceed.
+- Approval must be obtained before a sensitive operation is executed.
+- Rejected operations must not proceed; the workflow returns to PLANNING for an alternative, or moves to CANCELLED.
 - Agents must not bypass approval requirements.
 - Approval decisions must remain traceable.
 
@@ -311,6 +327,8 @@ Expected error categories include:
 - Workflow state must remain consistent.
 - Recovery actions must be logged.
 - Critical failures may require human intervention.
+- Workflow and task state must be persisted so that execution can resume after an Orchestrator restart.
+- Each task attempt must have a unique attempt ID; late or duplicate results from old attempts must be ignored.
 
 ## 12. Security Requirements
 
@@ -429,15 +447,15 @@ The proposed implementation will proceed incrementally.
 
 | Stage | Implementation |
 |---|---|
-| Stage 1 | Core Orchestrator skeleton |
-| Stage 2 | Workflow initialization |
+| Stage 1 | Core Orchestrator skeleton and event logging |
+| Stage 2 | State management and workflow initialization |
 | Stage 3 | Task Manager |
 | Stage 4 | Agent Registry |
 | Stage 5 | Task assignment and coordination |
-| Stage 6 | State management |
-| Stage 7 | Result validation |
-| Stage 8 | Error handling and retry control |
-| Stage 9 | Human approval mechanism |
+| Stage 6 | Result validation |
+| Stage 7 | Error handling and retry control |
+| Stage 8 | Human approval mechanism |
+| Stage 9 | Security controls (permissions, credentials, execution isolation) |
 | Stage 10 | Integration and testing |
 
 The first milestone will be a minimal working Orchestrator capable of receiving a task, managing its execution state, and returning a structured result.
@@ -471,7 +489,7 @@ Related ADRs are planned documents and will be linked when created.
 ## 20. Document Status
 
 **ADR ID:** VD-ADR-001  
-**Version:** 0.1.0-dev  
+**Version:** 0.2.0-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Implementation Status:** Not Started

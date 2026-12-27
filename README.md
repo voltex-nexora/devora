@@ -2,8 +2,6 @@
   
 # VOLTEX DEVORA
 
-<div align="center">
-
 ### BUILD. ENGINEER. DELIVER.
 
 **Distributed Engineering, Verification, Orchestration, Review & Automation**
@@ -16,9 +14,16 @@ An Engineering Initiative by **VOLTEX NEXORA**
 ![Development](https://img.shields.io/badge/status-Development-orange?style=flat-square)
 ![Control](https://img.shields.io/badge/control-Human--Supervised-success?style=flat-square)
 
+
+[Overview](#1-project-overview) · [Architecture](#4-system-architecture) · [Agents](#5-core-specialized-agents) · [Roadmap](#9-roadmap) · [Docs](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 </div>
 
 ---
+
+> **Current status:** Design phase. This repository contains architecture documents only; no implementation code exists yet.
+
+**Documentation:** [System Architecture](docs/architecture/system-architecture.md) · [ADR-001: Orchestrator Design](docs/architecture/decisions/ADR-001-orchestrator-design.md)
 
 ## 1. Project Overview
 
@@ -43,6 +48,8 @@ A centralized orchestration layer will coordinate agent activities while maintai
 | Development Model | Human-Supervised Autonomous Engineering |
 | Primary Package (Planned) | `voltex_devora` |
 | Repository | `devora` |
+
+*"Distributed" refers to responsibilities spread across specialized agents; distributed execution is a future goal.*
 
 ---
 
@@ -92,38 +99,19 @@ The operational layer intended to provide:
 
 ### Architecture Flow
 
-```text
-              HUMAN SUPERVISION
-                      |
-                      v
-             CENTRAL ORCHESTRATOR
-                      |
-          TASK ROUTING & COORDINATION
-                      |
-          +-----------+-----------+
-          |                       |
-          v                       v
-     AGENT LAYER             WORKFLOW STATE
-          |
-    +-----+-----+
-    |     |     |
-    v     v     v
-  PLANNER ARCHITECT CODER
-    |
-    v
- DEPENDENCY / INFRA
-    |
-    v
- REVIEWER & SECURITY
-    |
-    v
-    QA / TEST
-    |
-    v
- RELEASE / DOCS
-    |
-    v
- EXECUTION & REPORTING
+```mermaid
+flowchart TD
+    H([Human Supervision]) --> O[Central Orchestrator]
+    O <--> S[(Workflow State)]
+    O <--> P[Planner / Spec]
+    O <--> A[Architect]
+    O <--> C[Coder]
+    O <--> D[Dependency / Infra]
+    O <--> R[Reviewer]
+    O <--> SEC[Security]
+    O <--> Q[QA / Test]
+    O <--> REL[Release / Docs]
+    O --> E[Execution and Reporting]
 ```
 
 *Conceptual architecture: implementation details will be defined and validated during development.*
@@ -233,4 +221,27 @@ devora/
 └── .gitignore
 ```
 
-*This is a proposed target structure. Directories and modules will be introduced progressively as implementation begins
+*This is a proposed target structure. Directories, modules, and files (including `LICENSE`) will be introduced progressively as implementation begins.*
+
+---
+
+## 9. Roadmap
+
+1. Review and accept the architecture documents.
+2. Build a minimal Orchestrator that receives a task, manages its state, and returns a structured result.
+3. Add agent registration, validation, retries, and human approval.
+4. Introduce specialized agents incrementally.
+
+---
+
+## 10. Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. Report security issues as described in [SECURITY.md](SECURITY.md).
+
+---
+
+<div align="center">
+
+**VOLTEX DEVORA** · A VOLTEX NEXORA Initiative
+
+</div>
