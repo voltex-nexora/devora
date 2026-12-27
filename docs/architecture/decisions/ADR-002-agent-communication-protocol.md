@@ -165,7 +165,7 @@ Every communication message must follow a common envelope structure.
 | receiver | Yes | Intended recipient |
 | message_type | Yes | Message category |
 | timestamp | Yes | UTC timestamp |
-| sequence_number | Conditional | Communication ordering number |
+| sequence_number | Conditional | Order of agent messages within one attempt; required for `task_progress`, `task_result`, and `task_error` |
 | payload | Yes | Type-specific message data |
 
 ### 5.3 Field Rules
@@ -175,7 +175,7 @@ Every communication message must follow a common envelope structure.
 - `workflow_id`, `task_id`, and `attempt_id` must reference valid records.
 - `sender` and `receiver` must identify registered communication participants.
 - `timestamp` must use ISO 8601 UTC format.
-- `sequence_number` must be a positive integer when ordering is required.
+- `sequence_number` must be present on `task_progress`, `task_result`, and `task_error`, and be a positive integer.
 - `payload` must satisfy the schema associated with its message type.
 - `correlation_id` may be null for messages that do not respond to an earlier message.
 - In a `protocol_error`, `workflow_id`, `task_id`, and `attempt_id` may be null if they could not be read from the rejected message.
@@ -601,7 +601,7 @@ DEVORA supports sequential and parallel task execution under ADR-001.
 
 The Communication Layer must maintain ordering within the relevant task execution attempt.
 
-Sequence numbers must be monotonically increasing within that ordering scope.
+Within an attempt, sequence numbers start at 1 and increase by exactly 1 for each sequenced message. A retried delivery of the same message keeps its `message_id` and `sequence_number`.
 
 Messages from separate tasks may be processed concurrently when permitted by the Orchestrator.
 
@@ -909,6 +909,20 @@ This ADR may be considered implementation-ready when:
 14. Human approval cannot be bypassed through messages.
 
 Implementation acceptance additionally requires passing the corresponding automated tests.
+
+### 21.1 Implementation Readiness
+
+| Area | Readiness | Note |
+|---|---|---|
+| Envelope and payload schemas | Ready | Formal JSON Schema available |
+| Routing and identity checks (in-process) | Ready | Sections 8.1 and 14 |
+| Duplicate detection and ordering | Partially ready | Timeout and retention values to be set in configuration; storage technology not chosen |
+| Task state transitions | Blocked | Depends on ADR-003 |
+| Approval authorization policy | Blocked | Depends on ADR-006 |
+| Programming language | Open | Not yet selected |
+| Code and automated tests | Not started | Test cases listed in section 20.2 |
+
+Phases 1 and 2 of the implementation plan can start once a programming language is chosen. State-changing and approval behavior must wait for ADR-003 and ADR-006.
 
 ## 22. Dependencies and Related Decisions
 
