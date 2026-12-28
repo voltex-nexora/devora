@@ -13,15 +13,17 @@ DOCS = Path(__file__).parents[3] / "docs/technical-design/models"
 MODULES = [agent, approval, events, message, task, workflow]
 
 
-def documented(text: str) -> dict[str, dict[str, str]]:
-    models: dict[str, dict[str, str]] = {}
+def documented(text: str) -> dict[str, dict[str, tuple[str, str, str]]]:
+    models: dict[str, dict[str, tuple[str, str, str]]] = {}
     name = ""
     for line in text.splitlines():
         if line.startswith("### "):
             name = line[4:]
             models[name] = {}
-        elif row := re.match(r"\| (\w+) \| [^|]+ \| (Yes|No) \|", line):
-            models[name][row[1]] = row[2]
+        elif row := re.match(
+            r"\\| (\\w+) \\| ([^|]+) \\| (Yes|No) \\| ([^|]+) \\|", line
+        ):
+            models[name][row[1]] = (row[2].strip(), row[3], row[4].strip())
     return models
 
 
@@ -41,9 +43,13 @@ def test_documented_fields_match_code(module: ModuleType) -> None:
     }
     text = (DOCS / f"{name.split('.')[-1]}.md").read_text(encoding="utf-8")
     actual = documented(text)
-    assert {model: {field: item[1] for field, item in fields.items()} for model, fields in actual.items()} == expected
+    documented_requiredness = {
+        model: {field: item[1] for field, item in fields.items()}
+        for model, fields in actual.items()
+    }
+    assert documented_requiredness == expected
 
-    # Every documented field must state its type and a default disposition.
+    # Every field must document a type and whether it has a default.
     for fields in actual.values():
         for type_name, required, default in fields.values():
             assert type_name
