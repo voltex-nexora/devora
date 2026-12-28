@@ -935,7 +935,7 @@ This ADR depends on:
 
 Related future decisions:
 
-- ADR-006 — Human Control and Approval Model.
+- [ADR-006 — Human Control and Approval Model](ADR-006-human-control-and-approval-model.md).
 
 Changes to the message protocol must be reviewed against these related architectural decisions.
 

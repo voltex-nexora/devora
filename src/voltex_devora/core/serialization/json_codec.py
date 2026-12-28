@@ -54,13 +54,13 @@ def _details(error: ValidationError) -> dict[str, str]:
 
 
 def _check_size(data: str, max_bytes: int | None) -> None:
-    if max_bytes is not None:
-        try:
-            size = len(data.encode("utf-8"))
-        except UnicodeEncodeError:
-            raise SerializationError("data is not valid UTF-8 text") from None
-        if size > max_bytes:
-            raise PayloadTooLargeError("data exceeds the size limit")
+    """Require UTF-8 encodability even when the caller has no size limit."""
+    try:
+        size = len(data.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise SerializationError("data is not valid UTF-8 text") from None
+    if max_bytes is not None and size > max_bytes:
+        raise PayloadTooLargeError("data exceeds the size limit")
 
 
 def to_json(model: BaseModel, *, max_bytes: int | None = None) -> str:
@@ -68,7 +68,10 @@ def to_json(model: BaseModel, *, max_bytes: int | None = None) -> str:
     for value in _walk(model.model_dump()):
         if isinstance(value, float) and not math.isfinite(value):
             raise SerializationError("non-finite numbers are not allowed")
-    data = model.model_dump_json()
+    try:
+        data = model.model_dump_json()
+    except (TypeError, ValueError, UnicodeEncodeError):
+        raise SerializationError("model cannot be serialized as JSON") from None
     _check_size(data, max_bytes)
     return data
 
@@ -94,6 +97,8 @@ def from_json[ModelT: BaseModel](
         return model.model_validate_json(data)
     except ValidationError as error:
         raise SerializationError("validation failed", details=_details(error)) from None
+    except (ValueError, RecursionError):
+        raise SerializationError("invalid JSON") from None
 
 
 def decode_message(data: str, *, max_bytes: int | None = None) -> Message:
@@ -107,6 +112,8 @@ def decode_message(data: str, *, max_bytes: int | None = None) -> Message:
         return parse_message(data)
     except ValidationError as error:
         raise SerializationError("invalid message", details=_details(error)) from None
+    except (ValueError, RecursionError):
+        raise SerializationError("invalid message") from None
 
 
 def decode_audit_event(data: str, *, max_bytes: int | None = None) -> AuditEvent:
@@ -116,3 +123,5 @@ def decode_audit_event(data: str, *, max_bytes: int | None = None) -> AuditEvent
         return parse_audit_event(data)
     except ValidationError as error:
         raise SerializationError("invalid audit event", details=_details(error)) from None
+    except (ValueError, RecursionError):
+        raise SerializationError("invalid audit event") from None

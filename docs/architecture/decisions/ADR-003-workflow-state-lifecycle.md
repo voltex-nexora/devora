@@ -254,7 +254,7 @@ An optional task failure is recorded, does not by itself make the workflow `FAIL
 
 ## 21. Logging & Audit
 
-Every transition and rejected transition records: workflow ID, task ID, attempt ID, previous state, requested state, trigger, actor, timestamp, and reason. Secrets are never logged.
+Every transition and rejected transition records workflow ID, previous state, requested state, trigger, actor, timestamp, and reason. Task-transition events additionally record task ID and the active attempt ID when an execution attempt exists; before the first attempt is created, task-event `attempt_id` is null. Workflow-level events do not carry task or attempt identifiers. The concrete discriminated event shapes and this scoping rule are documented in [ADR-003 Audit Event Clarification](ADR-003-audit-event-clarification.md). Secrets are never logged.
 
 # E. Implementation & Governance
 
@@ -299,4 +299,4 @@ The ADR is ready for acceptance when the states and transitions are reviewed, it
 **Review Status:** Pending  
 **Implementation Status:** Not Started
 
-References: System Architecture, ADR-001, ADR-002, ADR-005 (planned), ADR-006 (planned).
+References: System Architecture, ADR-001, ADR-002, ADR-005 (planned), [ADR-006](ADR-006-human-control-and-approval-model.md) (Proposed).

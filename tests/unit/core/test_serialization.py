@@ -9,7 +9,7 @@ from voltex_devora.core.exceptions import (
     UnsupportedVersionError,
 )
 from voltex_devora.core.models import ExpectedOutput, Task, Workflow
-from voltex_devora.core.serialization import decode_message, from_json, to_json
+from voltex_devora.core.serialization import decode_audit_event, decode_message, from_json, to_json
 
 CANCEL = {
     "schema_version": "0.1",
@@ -99,6 +99,22 @@ def test_extremely_large_json_integer_is_reported_as_serialization_error() -> No
         decode_message('{"value": ' + "9" * 5000 + "}")
 
 
-def test_invalid_unicode_text_is_reported_as_serialization_error() -> None:
+def test_invalid_unicode_is_rejected_without_a_size_limit() -> None:
+    data = '{"value": "' + chr(0xD800) + '"}'
     with pytest.raises(SerializationError, match="UTF-8"):
-        decode_message('{"value": "' + chr(0xD800) + '"}', max_bytes=1024)
+        decode_message(data)
+
+
+def test_invalid_unicode_is_rejected_by_generic_decoder() -> None:
+    data = (
+        '{"workflow_id": "W", "created_at": "2026-12-28T10:00:00Z", "unknown": "'
+        + chr(0xD800)
+        + '"}'
+    )
+    with pytest.raises(SerializationError, match="UTF-8"):
+        from_json(Workflow, data)
+
+
+def test_audit_event_decoder_uses_the_public_error_contract() -> None:
+    with pytest.raises(SerializationError, match="invalid audit event"):
+        decode_audit_event('{"entity": "task"}')
