@@ -178,10 +178,10 @@ The initial development will use a single modular repository.
 ```text
 devora/
 │
-├── core/
-│   ├── models/
-│   ├── interfaces/
-│   └── configuration/
+├── pyproject.toml
+├── src/
+│   └── voltex_devora/
+│       └── core/
 │
 ├── orchestrator/
 │   ├── workflow/
@@ -207,6 +207,7 @@ devora/
 ├── docs/
 │   ├── architecture/
 │   ├── specifications/
+│   ├── technical-design/
 │   └── agent_contracts/
 │
 ├── tests/

@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- COMP-001 Core Engine technical design (proposed).
 - ADR-003: Workflow State & Lifecycle Management.
 - ADR-002: Agent Communication Protocol (v0.3.0-dev) with a formal message JSON Schema.
 - Documentation index, contribution guide, security policy, and issue and pull request templates.
