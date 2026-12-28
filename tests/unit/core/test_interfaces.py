@@ -1,8 +1,9 @@
-"""An in-memory fake demonstrates the storage Protocol's behavioral guarantees."""
+"""In-memory fakes exercise the component Protocol contracts."""
 
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator
+from typing import Literal
 
 import pytest
 
@@ -11,8 +12,16 @@ from voltex_devora.core.exceptions import (
     DuplicateRecordError,
     NotFoundError,
 )
-from voltex_devora.core.interfaces import Storage, UnitOfWork
+from voltex_devora.core.interfaces import (
+    AgentChannel,
+    AgentHandler,
+    Orchestrator,
+    Storage,
+    UnitOfWork,
+)
 from voltex_devora.core.models import (
+    Agent,
+    ApprovalDecision,
     ApprovalRecord,
     AuditEvent,
     ExpectedOutput,
@@ -20,6 +29,69 @@ from voltex_devora.core.models import (
     Task,
     Workflow,
 )
+from voltex_devora.core.models.message import (
+    ApprovalRequestMessage,
+    ApprovalResponseMessage,
+    TaskAck,
+    TaskAssignment,
+    TaskCancel,
+    TaskError,
+    TaskProgress,
+    TaskResult,
+)
+
+
+class FakeAgentChannel:
+    async def report_progress(self, message: TaskProgress) -> None: ...
+
+    async def request_approval(
+        self, message: ApprovalRequestMessage
+    ) -> ApprovalResponseMessage:
+        raise NotImplementedError
+
+
+class FakeAgentHandler:
+    @property
+    def metadata(self) -> Agent:
+        raise NotImplementedError
+
+    async def acknowledge(self, assignment: TaskAssignment) -> TaskAck:
+        raise NotImplementedError
+
+    async def execute(
+        self, assignment: TaskAssignment, channel: AgentChannel
+    ) -> TaskResult | TaskError:
+        raise NotImplementedError
+
+    async def cancel(self, message: TaskCancel) -> None: ...
+
+
+class FakeOrchestrator:
+    async def submit(self, request: str, *, actor: str) -> Workflow:
+        raise NotImplementedError
+
+    async def get_workflow(self, workflow_id: str) -> Workflow:
+        raise NotImplementedError
+
+    async def list_tasks(self, workflow_id: str) -> tuple[Task, ...]:
+        raise NotImplementedError
+
+    async def pause(self, workflow_id: str, *, actor: str) -> Workflow:
+        raise NotImplementedError
+
+    async def resume(self, workflow_id: str, *, actor: str) -> Workflow:
+        raise NotImplementedError
+
+    async def cancel(self, workflow_id: str, *, actor: str) -> Workflow:
+        raise NotImplementedError
+
+    async def decide_approval(self, decision: ApprovalDecision) -> ApprovalRecord:
+        raise NotImplementedError
+
+    async def resolve_escalation(
+        self, workflow_id: str, task_id: str, *, action: Literal["replace", "fail"], actor: str
+    ) -> Workflow:
+        raise NotImplementedError
 
 
 class FakeUnit:
@@ -96,10 +168,17 @@ def make_task() -> Task:
     )
 
 
-def test_fake_satisfies_the_protocol() -> None:
-    storage: Storage = FakeStorage()  # checked statically by mypy
+def test_all_component_fakes_satisfy_the_protocols() -> None:
+    storage: Storage = FakeStorage()
+    channel: AgentChannel = FakeAgentChannel()
+    handler: AgentHandler = FakeAgentHandler()
+    orchestrator: Orchestrator = FakeOrchestrator()
+
     assert isinstance(storage, Storage)
     assert isinstance(FakeUnit({}), UnitOfWork)
+    assert isinstance(channel, AgentChannel)
+    assert isinstance(handler, AgentHandler)
+    assert isinstance(orchestrator, Orchestrator)
 
 
 def test_version_conflict_rolls_the_transaction_back() -> None:
