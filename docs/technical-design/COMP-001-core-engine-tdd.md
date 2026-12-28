@@ -198,10 +198,14 @@ Fields marked *proposed* are not defined in an ADR and need review.
 | Field | Type | Notes |
 |---|---|---|
 | task_id, workflow_id | str | Required |
-| description | str | Task objective |
+| description | str | Required, non-empty task objective |
+| context | dict of str to JsonValue | Required by `task_assignment`; may be empty |
+| constraints | list of str | Required by `task_assignment`; may be empty |
+| task_type | str | *Proposed*; matched against agent `supported_task_types` |
+| resources | list of str | *Proposed*; files, branches, environments, or configuration the task writes to (ADR-003 section 13) |
 | assigned_agent | str or None | Agent ID |
 | dependencies | list of str | Task IDs |
-| priority | Priority | low, normal, high |
+| priority | Priority | low, normal, high; default normal (*proposed*) |
 | status | TaskState | ADR-003 |
 | expected_output | ExpectedOutput | Same shape as in the schema |
 | retry_count | int | Zero or more |
@@ -210,6 +214,19 @@ Fields marked *proposed* are not defined in an ADR and need review.
 | failure_policy | FailurePolicy | fail_workflow (default), replan, continue; `continue` only if optional |
 | replaced_by | str or None | Replacement task ID |
 | version | int | Record version |
+
+`replaced_by`, `optional`, and `failure_policy` are defined in ADR-001 section 7; replacement behavior is in ADR-003 section 12.
+
+Task validation rules:
+
+- `failure_policy` may be `continue` only when `optional` is true.
+- `dependencies` must not contain duplicates or the task's own ID.
+- `assigned_agent` must be `AG-01` to `AG-08`.
+- `assigned_agent` and `attempt_id` are required in `ASSIGNED`, `ACCEPTED`, and `RUNNING`.
+- `replaced_by` is allowed only on a `FAILED` or `CANCELLED` task, and must differ from `task_id`.
+- `retry_count` is at least 0; `version` is at least 1.
+
+Dependency cycles span several tasks, so the Dependency Manager checks them, not the Task model.
 
 **Workflow** (ADR-003)
 
