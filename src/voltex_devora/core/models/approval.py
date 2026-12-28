@@ -4,7 +4,8 @@ Deciding whether an operation may run, including expiry at execution time,
 belongs to COMP-009.
 """
 
-from typing import Annotated, Literal, Self
+from enum import StrEnum
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -14,12 +15,32 @@ from voltex_devora.core.models.base import DevoraModel, NonEmptyStr, UtcDatetime
 HumanId = Annotated[str, Field(pattern=r"^USER-[A-Za-z0-9_-]+$")]
 
 
+# APR-DEC-003: who initiated the request. It need not equal the message sender.
+RequesterId = Annotated[str, Field(pattern=r"^(ORCHESTRATOR|AG-0[1-8])$")]
+
+
+class RiskLevel(StrEnum):
+    """RISK-DEC-001, proposed until ADR-006 is written."""
+
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+
 class ApprovalRequest(DevoraModel):
     approval_id: NonEmptyStr
     operation: NonEmptyStr
     target: NonEmptyStr
     description: NonEmptyStr
-    requested_by: NonEmptyStr
+    requested_by: RequesterId
+
+    def evolve(self, **changes: Any) -> Self:
+        """Return a changed copy. The original requester is preserved (APR-DEC-003)."""
+        changed = super().evolve(**changes)
+        if changed.requested_by != self.requested_by:
+            raise ValueError("requested_by cannot be changed")
+        return changed
 
 
 class ApprovalDecision(WireModel):
@@ -46,8 +67,15 @@ class ApprovalRecord(DevoraModel):
 
     request: ApprovalRequest
     attempt_id: NonEmptyStr
-    risk_level: NonEmptyStr  # Allowed values are to be defined in ADR-006.
+    risk_level: RiskLevel
     decision: ApprovalDecision | None = None
+
+    def evolve(self, **changes: Any) -> Self:
+        """Return a changed copy. The original requester is preserved (APR-DEC-003)."""
+        changed = super().evolve(**changes)
+        if changed.request.requested_by != self.request.requested_by:
+            raise ValueError("requested_by cannot be changed")
+        return changed
 
     @model_validator(mode="after")
     def _decision_matches_request(self) -> Self:

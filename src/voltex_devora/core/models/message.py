@@ -1,6 +1,6 @@
 """Inter-agent message contract (ADR-002, agent-message.schema.json)."""
 
-from typing import Annotated, Literal, Self
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import Field, JsonValue, TypeAdapter, model_validator
 
@@ -96,6 +96,19 @@ class _Envelope(WireModel):
     receiver: Party
     timestamp: UtcDatetime
 
+    # ADR-002 section 7: every message goes between the Orchestrator and one agent.
+    from_agent: ClassVar[bool] = False
+
+    @model_validator(mode="after")
+    def _check_direction(self) -> Self:
+        agent, other = self.sender, self.receiver
+        if not self.from_agent:
+            agent, other = other, agent
+        if agent == "ORCHESTRATOR" or other != "ORCHESTRATOR":
+            direction = "agent to ORCHESTRATOR" if self.from_agent else "ORCHESTRATOR to agent"
+            raise ValueError(f"this message type goes from {direction}")
+        return self
+
 
 class _TaskMessage(_Envelope):
     workflow_id: NonEmptyStr
@@ -119,21 +132,29 @@ class TaskAssignment(_Unsequenced):
 
 
 class TaskAck(_Unsequenced):
+    from_agent = True
+
     message_type: Literal["task_ack"]
     payload: TaskAckPayload
 
 
 class TaskProgress(_Sequenced):
+    from_agent = True
+
     message_type: Literal["task_progress"]
     payload: TaskProgressPayload
 
 
 class TaskResult(_Sequenced):
+    from_agent = True
+
     message_type: Literal["task_result"]
     payload: TaskResultPayload
 
 
 class TaskError(_Sequenced):
+    from_agent = True
+
     message_type: Literal["task_error"]
     payload: TaskErrorPayload
 
@@ -144,6 +165,8 @@ class TaskCancel(_Unsequenced):
 
 
 class ApprovalRequestMessage(_Unsequenced):
+    from_agent = True
+
     message_type: Literal["approval_request"]
     payload: ApprovalRequest
 

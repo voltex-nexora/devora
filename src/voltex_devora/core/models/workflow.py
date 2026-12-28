@@ -7,12 +7,14 @@ from pydantic import Field, model_validator
 from voltex_devora.core.models.base import DevoraModel, NonEmptyStr, UtcDatetime
 from voltex_devora.core.models.states import WorkflowState
 
-_NOT_RESUMABLE = frozenset(
+# The states from which ADR-003 section 8.1 allows PAUSED.
+_RESUMABLE = frozenset(
     {
-        WorkflowState.PAUSED,
-        WorkflowState.COMPLETED,
-        WorkflowState.FAILED,
-        WorkflowState.CANCELLED,
+        WorkflowState.PLANNING,
+        WorkflowState.READY,
+        WorkflowState.RUNNING,
+        WorkflowState.WAITING,
+        WorkflowState.FINALIZING,
     }
 )
 
@@ -31,6 +33,6 @@ class Workflow(DevoraModel):
         paused = self.status is WorkflowState.PAUSED
         if paused != (self.resume_state is not None):
             raise ValueError("resume_state is required when PAUSED and forbidden otherwise")
-        if self.resume_state in _NOT_RESUMABLE:
+        if self.resume_state is not None and self.resume_state not in _RESUMABLE:
             raise ValueError(f"cannot resume to {self.resume_state}")
         return self

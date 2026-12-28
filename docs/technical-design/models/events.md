@@ -7,39 +7,39 @@
 
 A record of an accepted or rejected state transition request.
 
-All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. The `Source` column names where a field comes from; **Proposed** means no ADR defines it yet.
+All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. `Field source` names the document that defines the field. `Default source` names the document that defines the default value. **Proposed** means no ADR defines it yet. `-` means the field is required and has no default.
 
 ## Fields
 
 ### WorkflowAuditEvent
 
-| Field | Type | Required | Default | Source |
-|---|---|---|---|---|
-| workflow_id | str | Yes | none | ADR-003 section 21 |
-| trigger | str | Yes | none | ADR-003 section 21 |
-| actor | str | Yes | none | ADR-003 section 21 |
-| timestamp | UTC datetime | Yes | none | ADR-003 section 21 |
-| reason | str | Yes | none | ADR-003 section 21 |
-| accepted | bool | Yes | none | **Proposed** |
-| entity | one of: workflow | Yes | none | **Proposed** |
-| previous_state | WorkflowState | Yes | none | ADR-003 section 21 |
-| requested_state | WorkflowState | Yes | none | ADR-003 section 21 |
+| Field | Type | Required | Default | Field source | Default source |
+|---|---|---|---|---|---|
+| workflow_id | str | Yes | none | ADR-003 section 21 | - |
+| trigger | str | Yes | none | ADR-003 section 21 | - |
+| actor | str | Yes | none | ADR-003 section 21 | - |
+| timestamp | UTC datetime | Yes | none | ADR-003 section 21 | - |
+| reason | str | Yes | none | ADR-003 section 21 | - |
+| accepted | bool | Yes | none | **Proposed** | - |
+| entity | one of: workflow | Yes | none | **Proposed** | - |
+| previous_state | WorkflowState | Yes | none | ADR-003 section 21 | - |
+| requested_state | WorkflowState | Yes | none | ADR-003 section 21 | - |
 
 ### TaskAuditEvent
 
-| Field | Type | Required | Default | Source |
-|---|---|---|---|---|
-| workflow_id | str | Yes | none | ADR-003 section 21 |
-| trigger | str | Yes | none | ADR-003 section 21 |
-| actor | str | Yes | none | ADR-003 section 21 |
-| timestamp | UTC datetime | Yes | none | ADR-003 section 21 |
-| reason | str | Yes | none | ADR-003 section 21 |
-| accepted | bool | Yes | none | **Proposed** |
-| entity | one of: task | Yes | none | **Proposed** |
-| task_id | str | Yes | none | ADR-003 section 21 |
-| attempt_id | str or None | No | None | ADR-003 section 21 |
-| previous_state | TaskState | Yes | none | ADR-003 section 21 |
-| requested_state | TaskState | Yes | none | ADR-003 section 21 |
+| Field | Type | Required | Default | Field source | Default source |
+|---|---|---|---|---|---|
+| workflow_id | str | Yes | none | ADR-003 section 21 | - |
+| trigger | str | Yes | none | ADR-003 section 21 | - |
+| actor | str | Yes | none | ADR-003 section 21 | - |
+| timestamp | UTC datetime | Yes | none | ADR-003 section 21 | - |
+| reason | str | Yes | none | ADR-003 section 21 | - |
+| accepted | bool | Yes | none | **Proposed** | - |
+| entity | one of: task | Yes | none | **Proposed** | - |
+| task_id | str | Yes | none | ADR-003 section 21 | - |
+| attempt_id | str or None | No | None | ADR-003 section 21 | **Proposed** |
+| previous_state | TaskState | Yes | none | ADR-003 section 21 | - |
+| requested_state | TaskState | Yes | none | ADR-003 section 21 | - |
 
 ## Validation Rules
 

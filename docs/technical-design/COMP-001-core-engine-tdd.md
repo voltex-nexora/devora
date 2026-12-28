@@ -207,7 +207,7 @@ Fields, types, defaults, validation rules, and open decisions are defined in one
 - [Approval](models/approval.md)
 - [Audit Event](models/events.md)
 
-Proposed decisions (AG-DEC-001 to 004, APR-DEC-001 and 002) are listed in the Agent and Approval documents. All of them await review.
+Proposed decisions (TSK-DEC-001 and 002, AG-DEC-001 to 005, APR-DEC-001 to 003, RISK-DEC-001) are listed in the Task, Agent, and Approval documents. All of them await review.
 
 ### 8.4 Configuration
 
@@ -350,7 +350,7 @@ COMP-001 can be considered implementation-ready when:
 The following items require detailed evaluation before implementation:
 
 - Review of the proposed fields and decisions in the model documents.
-- Risk level values (ADR-006).
+- Review of RISK-DEC-001 (risk levels) against ADR-006.
 - Storage of attempt history and retry limits.
 - Review of the interface method signatures and configuration defaults.
 - Serialization compatibility and versioning policy.

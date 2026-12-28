@@ -5,6 +5,7 @@ from voltex_devora.core.models.approval import (
     ApprovalDecision,
     ApprovalRecord,
     ApprovalRequest,
+    RiskLevel,
 )
 from voltex_devora.core.models.events import (
     AuditEvent,
@@ -22,6 +23,7 @@ __all__ = [
     "ApprovalDecision",
     "ApprovalRecord",
     "ApprovalRequest",
+    "RiskLevel",
     "AuditEvent",
     "ExpectedOutput",
     "FailurePolicy",

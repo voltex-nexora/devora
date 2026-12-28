@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from voltex_devora.core.models import ApprovalDecision, ApprovalRecord, ApprovalRequest
+from voltex_devora.core.models import ApprovalDecision, ApprovalRecord, ApprovalRequest, RiskLevel
 
 NOW = datetime(2026, 12, 28, 10, 0, tzinfo=UTC)
 
@@ -33,7 +33,11 @@ def decision(**changes: Any) -> ApprovalDecision:
 
 
 def record(**changes: Any) -> ApprovalRecord:
-    data: dict[str, Any] = {"request": request(), "attempt_id": "ATT-1", "risk_level": "high"}
+    data: dict[str, Any] = {
+        "request": request(),
+        "attempt_id": "ATT-1",
+        "risk_level": RiskLevel.HIGH,
+    }
     return ApprovalRecord(**{**data, **changes})
 
 
@@ -87,3 +91,31 @@ def test_agent_request_cannot_carry_risk_level() -> None:
 def test_json_round_trip() -> None:
     for item in (record(), record(decision=decision())):
         assert ApprovalRecord.model_validate_json(item.model_dump_json()) == item
+
+
+@pytest.mark.parametrize("requester", ["ORCHESTRATOR", "AG-01", "AG-08"])
+def test_agents_and_orchestrator_can_request(requester: str) -> None:
+    data = {**dict(request()), "requested_by": requester}
+    assert ApprovalRequest.model_validate(data).requested_by == requester
+
+
+@pytest.mark.parametrize("requester", ["USER-1", "AG-09", "coder"])
+def test_other_requesters_are_rejected(requester: str) -> None:
+    with pytest.raises(ValidationError):
+        ApprovalRequest.model_validate({**dict(request()), "requested_by": requester})
+
+
+@pytest.mark.parametrize("risk_level", ["low", "urgent", "", "LOW"])
+def test_risk_level_must_be_the_enum(risk_level: str) -> None:
+    # Strict mode: Python callers pass the enum; only JSON input may use the string.
+    with pytest.raises(ValidationError):
+        record(risk_level=risk_level)
+
+
+def test_evolve_preserves_the_original_requester() -> None:
+    original = request()
+    assert original.evolve(description="updated").requested_by == original.requested_by
+    with pytest.raises(ValueError, match="requested_by cannot be changed"):
+        original.evolve(requested_by="AG-05")
+    with pytest.raises(ValueError, match="requested_by cannot be changed"):
+        record().evolve(request=ApprovalRequest(**{**dict(original), "requested_by": "AG-05"}))

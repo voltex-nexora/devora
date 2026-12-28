@@ -73,7 +73,13 @@ PAYLOADS: dict[str, dict[str, Any]] = {
 }
 
 
+FROM_AGENT = {"task_ack", "task_progress", "task_result", "task_error", "approval_request"}
+
+
 def sample(message_type: str) -> dict[str, Any]:
+    sender, receiver = "ORCHESTRATOR", "AG-03"
+    if message_type in FROM_AGENT:
+        sender, receiver = receiver, sender
     return {
         "schema_version": "0.1",
         "message_id": "M",
@@ -81,8 +87,8 @@ def sample(message_type: str) -> dict[str, Any]:
         "workflow_id": "W",
         "task_id": "T",
         "attempt_id": "A",
-        "sender": "ORCHESTRATOR",
-        "receiver": "AG-03",
+        "sender": sender,
+        "receiver": receiver,
         "message_type": message_type,
         "timestamp": "2026-12-28T10:00:00Z",
         "sequence_number": 1,
@@ -122,6 +128,8 @@ def is_known_stricter(case: str) -> bool:
         return label in {"empty", "text"}  # schema does not enforce date-time
     if name == "decision_by":
         return label == "text"  # only human approver IDs are allowed
+    if field == "payload.requested_by":
+        return label == "text"  # approval requests name an agent or the Orchestrator
     return name == "accepted" and label == "drop"
 
 
@@ -171,3 +179,17 @@ def test_only_protocol_error_allows_null_ids() -> None:
     nulls = {"workflow_id": None, "task_id": None, "attempt_id": None}
     assert accepted({**sample("protocol_error"), **nulls})
     assert not accepted({**sample("task_cancel"), **nulls})
+
+
+@pytest.mark.parametrize("message_type", list(PAYLOADS))
+def test_wrong_direction_is_rejected(message_type: str) -> None:
+    message = sample(message_type)
+    sender, receiver = message["sender"], message["receiver"]
+    for pair in ((receiver, sender), ("AG-01", "AG-03"), ("ORCHESTRATOR", "ORCHESTRATOR")):
+        assert not accepted({**message, "sender": pair[0], "receiver": pair[1]})
+
+
+def test_requester_may_differ_from_sender() -> None:
+    message = sample("approval_request")
+    message["payload"]["requested_by"] = "ORCHESTRATOR"
+    assert accepted(message)

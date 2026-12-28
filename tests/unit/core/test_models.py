@@ -101,7 +101,7 @@ def test_record_is_frozen_and_evolve_revalidates() -> None:
 
 
 def test_json_round_trip() -> None:
-    task = make(dependencies=("TASK-0",), resources=("src/a.py",))
+    task = make(dependencies=("TASK-0",), resources=("file:src/a.py",))
     assert Task.model_validate_json(task.model_dump_json()) == task
 
 
@@ -125,3 +125,49 @@ def test_task_can_build_a_schema_valid_assignment() -> None:
         "payload": payload,
     }
     jsonschema.validate(message, json.loads(SCHEMA.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize(
+    "resource",
+    ["file:src/a.py", "file:docs/my notes.md", "branch:feature/x", "env:staging", "config:db"],
+)
+def test_resource_formats_accepted(resource: str) -> None:
+    assert make(resources=(resource,)).resources == (resource,)
+
+
+@pytest.mark.parametrize(
+    "resources",
+    [
+        ("src/a.py",),
+        ("disk:a",),
+        ("file:",),
+        ("env: staging",),
+        ("file:/etc/passwd",),
+        ("file:./a.py",),
+        ("file:src/../a.py",),
+        ("file:src//a.py",),
+        ("file:src/",),
+        ("file:src\\a.py",),
+        ("config:a\nb",),
+        ("env:staging", "env:staging"),
+    ],
+)
+def test_resource_formats_rejected(resources: tuple[str, ...]) -> None:
+    with pytest.raises(ValidationError):
+        make(resources=resources)
+
+
+@pytest.mark.parametrize("task_type", ["Code", "code review", "code-review", "1code", "a" * 65])
+def test_task_type_format_rejected(task_type: str) -> None:
+    with pytest.raises(ValidationError):
+        make(task_type=task_type)
+
+
+@pytest.mark.parametrize("status", ["ASSIGNED", "ACCEPTED", "RUNNING", "VALIDATING", "COMPLETED"])
+@pytest.mark.parametrize("missing", ["assigned_agent", "attempt_id"])
+def test_active_and_completed_states_need_assignment(status: str, missing: str) -> None:
+    fields: dict[str, Any] = {"assigned_agent": "AG-03", "attempt_id": "ATT-1"}
+    assert make(status=TaskState(status), **fields).status == status
+    del fields[missing]
+    with pytest.raises(ValidationError):
+        make(status=TaskState(status), **fields)

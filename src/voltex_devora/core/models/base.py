@@ -23,6 +23,7 @@ def _require_utc(value: datetime) -> datetime:
 
 NonEmptyStr = Annotated[str, Field(min_length=1)]
 AgentId = Annotated[str, Field(pattern=r"^AG-0[1-8]$")]
+TaskType = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=64)]
 UtcDatetime = Annotated[AwareDatetime, AfterValidator(_require_utc)]
 
 

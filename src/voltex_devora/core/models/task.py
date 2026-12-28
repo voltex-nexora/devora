@@ -3,13 +3,38 @@
 from enum import StrEnum
 from typing import Annotated, Self
 
-from pydantic import Field, JsonValue, model_validator
+from pydantic import AfterValidator, Field, JsonValue, model_validator
 
-from voltex_devora.core.models.base import AgentId, DevoraModel, NonEmptyStr
+from voltex_devora.core.models.base import AgentId, DevoraModel, NonEmptyStr, TaskType
 from voltex_devora.core.models.states import TaskState
 
-_NEEDS_ASSIGNMENT = frozenset({TaskState.ASSIGNED, TaskState.ACCEPTED, TaskState.RUNNING})
+_NEEDS_ASSIGNMENT = frozenset(
+    {
+        TaskState.ASSIGNED,
+        TaskState.ACCEPTED,
+        TaskState.RUNNING,
+        TaskState.VALIDATING,
+        TaskState.COMPLETED,
+    }
+)
 _REPLACEABLE = frozenset({TaskState.FAILED, TaskState.CANCELLED})
+
+_RESOURCE_KINDS = frozenset({"file", "branch", "env", "config"})
+
+
+def _check_resource(value: str) -> str:
+    kind, separator, name = value.partition(":")
+    if not separator or kind not in _RESOURCE_KINDS:
+        raise ValueError("resource must be '<kind>:<name>' with kind file, branch, env, or config")
+    if not name or name != name.strip() or not name.isprintable():
+        raise ValueError("resource name must be printable text without surrounding spaces")
+    # Conflicts are detected by exact match, so each file path needs one spelling.
+    if kind == "file" and ("\\" in name or any(p in ("", ".", "..") for p in name.split("/"))):
+        raise ValueError("file resource must be a normalized relative path using '/'")
+    return value
+
+
+ResourceRef = Annotated[str, AfterValidator(_check_resource)]
 
 
 class Priority(StrEnum):
@@ -37,12 +62,12 @@ class Task(DevoraModel):
     description: NonEmptyStr
     context: dict[str, JsonValue]
     constraints: tuple[NonEmptyStr, ...]
-    task_type: NonEmptyStr
+    task_type: TaskType
     expected_output: ExpectedOutput
     status: TaskState = TaskState.CREATED
     assigned_agent: AgentId | None = None
     dependencies: tuple[NonEmptyStr, ...] = ()
-    resources: tuple[NonEmptyStr, ...] = ()
+    resources: tuple[ResourceRef, ...] = ()
     priority: Priority = Priority.NORMAL
     attempt_id: NonEmptyStr | None = None
     retry_count: Annotated[int, Field(ge=0)] = 0
@@ -59,6 +84,8 @@ class Task(DevoraModel):
             raise ValueError("dependencies must not contain duplicates")
         if self.task_id in self.dependencies:
             raise ValueError("a task cannot depend on itself")
+        if len(set(self.resources)) != len(self.resources):
+            raise ValueError("resources must not contain duplicates")
         if self.status in _NEEDS_ASSIGNMENT and (
             self.assigned_agent is None or self.attempt_id is None
         ):

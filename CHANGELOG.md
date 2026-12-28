@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- Task model format rules for `task_type` and `resources`, and default sources in the model documents.
+- Stricter model checks: assignment for `VALIDATING` and `COMPLETED` tasks, `resume_state` values, and message direction.
+- Proposed decisions APR-DEC-003 (requester), AG-DEC-005 (agent version), and RISK-DEC-001 (risk levels).
 - COMP-001 configuration, serialization, interface contracts, and CI workflow.
 - COMP-001 shared data models (task, workflow, agent, message, approval, audit event) with tests.
 - COMP-001 Core Engine technical design (proposed).

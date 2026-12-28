@@ -34,6 +34,7 @@ def test_defaults() -> None:
         {"status": WorkflowState.RUNNING, "resume_state": WorkflowState.READY},
         {"status": WorkflowState.PAUSED, "resume_state": WorkflowState.PAUSED},
         {"status": WorkflowState.PAUSED, "resume_state": WorkflowState.FAILED},
+        {"status": WorkflowState.PAUSED, "resume_state": WorkflowState.CREATED},
     ],
 )
 def test_invalid_data_is_rejected(changes: dict[str, Any]) -> None:

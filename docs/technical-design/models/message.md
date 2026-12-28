@@ -7,7 +7,7 @@
 
 The envelope and payloads exchanged through the Communication Layer. The [JSON Schema](../../specifications/agent-message.schema.json) and ADR-002 are authoritative.
 
-All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. The `Source` column names where a field comes from; **Proposed** means no ADR defines it yet.
+All models reject unknown fields, do not coerce types, and do not allow field reassignment. Use `evolve` to make a validated copy. Immutability is shallow: the contents of the `context` and `validation_info` dictionaries can still be changed in place, so callers must not do that. The `Source` column names where a field comes from; **Proposed** means no ADR defines it yet. A default of `None` means the field is optional in the schema and is omitted when unused.
 
 ## Fields
 
@@ -240,16 +240,18 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 - The approval payloads are `ApprovalRequest` and `ApprovalDecision` in [approval.md](approval.md).
 - `message_id` and ID fields of task messages must not be empty; `correlation_id` is required but may be null. `correlation_id`, the `task_ack` `reason`, and `rejected_message_id` follow the schema and may be empty strings, except that a rejected `task_ack` needs a non-empty `reason`.
 - `sender` and `receiver` are `ORCHESTRATOR` or `AG-01` to `AG-08`.
+- Direction follows ADR-002 section 7. `task_ack`, `task_progress`, `task_result`, `task_error`, and `approval_request` go from an agent to `ORCHESTRATOR`. All other types go from `ORCHESTRATOR` to an agent. (Stricter than the schema.)
 - `sequence_number` is at least 1; required for progress, result, and error messages.
 - Only `protocol_error` may carry null `workflow_id`, `task_id`, or `attempt_id`.
 - Optional fields are omitted when unused, never sent as null.
 - Timestamps are timezone-aware UTC (stricter than the schema).
 - A rejected `task_ack` requires a `reason` (ADR-002; stricter than the schema).
 - `decision_by` must be a human approver ID (stricter than the schema).
+- In `approval_request`, `requested_by` is `ORCHESTRATOR` or an agent ID and need not equal `sender` (APR-DEC-003, stricter than the schema).
 
 ## Proposed Decisions
 
-- The three rules marked stricter than the schema are enforced by the models only.
+- The rules marked stricter than the schema are enforced by the models only.
 
 ## Pending Decisions
 
