@@ -4,7 +4,7 @@
 **Title:** Workflow State & Lifecycle Management  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.2.0-dev  
+**Document Version:** 0.3.0-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Decision Type:** Core Architecture  
@@ -160,7 +160,7 @@ A task is assigned only when it is `READY`, the workflow is `RUNNING`, a capable
 
 - A task stays `BLOCKED` until all required dependencies are `COMPLETED`.
 - Dependency cycles are rejected during `PLANNING`.
-- If a required dependency ends as `FAILED` or `CANCELLED` and is not replaced, dependent tasks are cancelled.
+- If a required dependency ends as `FAILED` or `CANCELLED` and is not replaced, dependent tasks are cancelled. While an escalation is pending (section 20), they stay `BLOCKED`.
 - **Replacement:** when replanning, a new task may replace a `FAILED` or `CANCELLED` task. The old task keeps its terminal state and records `replaced_by`. Dependents of the old task are moved to the new one, and stay `BLOCKED` until it is `COMPLETED`, before any cancellation cascade is applied.
 
 ## 13. Parallel Execution
@@ -230,9 +230,20 @@ The failure policy is set per task:
 
 | Policy | Effect of a FAILED task |
 |---|---|
-| fail_workflow (default) | Cancel unfinished tasks; workflow becomes FAILED |
+| fail_workflow (default) | Escalate to a human; unless a replacement is chosen, cancel unfinished tasks and the workflow becomes FAILED |
 | replan | Workflow returns to PLANNING to create a replacement task |
 | continue | Only for optional tasks; the workflow proceeds and reports the failure |
+
+**Escalation.** A human is notified of every task that becomes `FAILED` after persistent failures or a non-recoverable error. The failed task stays terminal.
+
+Under the default policy:
+
+1. Tasks that depend on the failed task stay `BLOCKED` while a decision is pending; other independent tasks may continue.
+2. The workflow moves to `WAITING` when no other task can progress.
+3. The human chooses to **replace** the task (workflow returns to `PLANNING`; see section 12) or to **fail** the workflow.
+4. If no decision arrives within a configurable time, the workflow becomes `FAILED`.
+
+A workflow cannot become `COMPLETED` while an escalation on a required task is unresolved.
 
 A workflow can become `COMPLETED` only when:
 
@@ -275,6 +286,8 @@ Every transition and rejected transition records: workflow ID, task ID, attempt 
 | Rejected task replaced, replacement completes | Workflow can become COMPLETED |
 | Replacement requests the rejected operation again | Rejected |
 | Replacement contains a protected operation | New approval required |
+| Retry limit reached, default policy | Human notified; dependents stay BLOCKED |
+| No escalation decision in time | Workflow FAILED |
 | Partial result | Task not COMPLETED |
 | Blocked progress | Task stays RUNNING until resolved or timed out |
 

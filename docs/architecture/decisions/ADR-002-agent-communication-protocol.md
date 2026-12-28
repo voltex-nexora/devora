@@ -4,7 +4,7 @@
 **Title:** Agent Communication Protocol  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.2-dev  
+**Document Version:** 0.3.3-dev  
 **Protocol Version:** 0.1  
 **Status:** Proposed  
 **Review Status:** Pending  
@@ -12,6 +12,7 @@
 **Related Documents:**
 - `docs/architecture/system-architecture.md`
 - `docs/architecture/decisions/ADR-001-orchestrator-design.md`
+- `docs/architecture/decisions/ADR-003-workflow-state-lifecycle.md`
 
 ---
 
@@ -955,7 +956,7 @@ Any significant changes to the protocol must be documented through an updated AD
 | Property | Value |
 |---|---|
 | ADR ID | VD-ADR-002 |
-| Document Version | 0.3.2-dev |
+| Document Version | 0.3.3-dev |
 | Protocol Version | 0.1 |
 | Status | Proposed |
 | Review Status | Pending |

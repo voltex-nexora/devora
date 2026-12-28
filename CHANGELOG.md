@@ -15,6 +15,8 @@
 - Aligned components and control flow between ADR-001 and the System Architecture.
 
 ### Fixed
+- ADR-003: human escalation for persistent task failures.
+- ADR-001: task fields used by ADR-003; outdated ADR-002 wording. ADR-002: link to ADR-003.
 - ADR-003: replacement tasks so a replanned workflow can complete; rules for partial results and blocked progress.
 - Aligned retry behavior, planning responsibility, and ADR references across documents.
 - Corrected the outdated ADR-003 title and filename references.

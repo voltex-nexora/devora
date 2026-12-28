@@ -5,7 +5,7 @@
 **Title:** Orchestrator Design  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.1-dev  
+**Document Version:** 0.3.2-dev  
 **Status:** Proposed  
 **Decision Type:** Core Architecture  
 **Related Document:** `docs/architecture/system-architecture.md`
@@ -82,7 +82,7 @@ All components use the shared models and interfaces of the Core Engine (COMP-001
 
 These are logical responsibilities. They do not require separate processes or services in the initial implementation.
 
-The Communication Layer carries structured, schema-validated messages. The message schema, envelope, and transport will be defined in ADR-002.
+The Communication Layer carries structured, schema-validated messages. The message schema, envelope, and transport are defined in [ADR-002](ADR-002-agent-communication-protocol.md).
 
 The Task Scheduler must support a configurable concurrency limit. It must not schedule tasks with unresolved dependencies or conflicting resources, and must reject dependency cycles. The State Manager must apply state updates atomically and serialize conflicting writes to the same record.
 
@@ -191,7 +191,11 @@ Every task should contain the following information:
 | Priority | Execution priority |
 | Status | Current task state |
 | Expected Output | Required result |
-| Retry Count | Number of execution attempts |
+| Retry Count | Number of retries used |
+| Attempt ID | Identifier of the current execution attempt |
+| Optional | Whether the workflow can complete without this task |
+| Failure Policy | `fail_workflow` (default), `replan`, or `continue` (see ADR-003) |
+| Replaced By | Task ID of the replacement, if any |
 
 ### 7.1 Task Assignment
 
@@ -243,7 +247,7 @@ When an output does not satisfy its acceptance criteria:
 - Retry limits must be configurable.
 - Repeated failures must be recorded.
 - Unsuccessful tasks must not enter unlimited execution loops.
-- Persistent failures must be escalated.
+- Persistent failures must be escalated to a human, as defined in [ADR-003](ADR-003-workflow-state-lifecycle.md), section 20.
 - Critical unresolved issues must be reported for human review.
 
 ## 10. Human Approval and Control
@@ -454,7 +458,7 @@ ADR-005 and ADR-006 are planned and will be linked when created.
 ## 20. Document Status
 
 **ADR ID:** VD-ADR-001  
-**Version:** 0.3.1-dev  
+**Version:** 0.3.2-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Implementation Status:** Not Started
