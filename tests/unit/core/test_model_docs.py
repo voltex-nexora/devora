@@ -20,9 +20,7 @@ def documented(text: str) -> dict[str, dict[str, tuple[str, str, str]]]:
         if line.startswith("### "):
             name = line[4:]
             models[name] = {}
-        elif row := re.match(
-            r"\| (\w+) \| ([^|]+) \| (Yes|No) \| ([^|]+) \|", line
-        ):
+        elif row := re.match(r"\| (\w+) \| ([^|]+) \| (Yes|No) \| ([^|]+) \|", line):
             models[name][row[1]] = (row[2].strip(), row[3], row[4].strip())
     return models
 
