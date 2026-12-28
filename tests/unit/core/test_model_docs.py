@@ -88,13 +88,13 @@ def test_documented_fields_match_code(module: ModuleType) -> None:
             if isinstance(cls, type) and issubclass(cls, BaseModel) and cls.__name__ == model_name
         )
         for field_name, (type_name, required, default) in fields.items():
+            info = model.model_fields[field_name]
             assert type_name, f"{model_name}.{field_name} is missing its type"
             assert type_name == documented_type(info.annotation), (
                 f"{model_name}.{field_name}: documented type {type_name!r} "
                 f"does not match code type {documented_type(info.annotation)!r}"
             )
             assert default, f"{model_name}.{field_name} is missing its default"
-            info = model.model_fields[field_name]
             if info.is_required():
                 assert required == "Yes"
                 assert default.lower() in {"none", "-"}
