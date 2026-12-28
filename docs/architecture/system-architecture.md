@@ -402,16 +402,19 @@ ADR documents will be maintained under:
 
 `docs/architecture/decisions/`
 
-Planned files:
+Existing documents:
 
-- `ADR-001-orchestrator-design.md`
-- `ADR-002-agent-communication-protocol.md`
-- `ADR-003-workflow-state-lifecycle.md`
+- [ADR-001: Orchestrator Design](decisions/ADR-001-orchestrator-design.md)
+- [ADR-002: Agent Communication Protocol](decisions/ADR-002-agent-communication-protocol.md)
+- [ADR-003: Workflow State & Lifecycle Management](decisions/ADR-003-workflow-state-lifecycle.md)
+
+Planned documents:
+
 - `ADR-004-model-provider-abstraction.md`
 - `ADR-005-execution-isolation.md`
 - `ADR-006-human-approval-model.md`
 
-These are planned references. Links will be activated when the corresponding files are created.
+Links for planned documents will be added when the files are created.
 
 ### 12.3 ADR Document Structure
 
