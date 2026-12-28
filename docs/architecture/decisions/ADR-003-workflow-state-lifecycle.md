@@ -202,7 +202,9 @@ All values are configurable.
 - A protected operation never executes without valid approval.
 - Approval is bound to the operation, target, and attempt_id. Expiry duration and approver roles are defined by the approval policy in ADR-006.
 - While a response is pending, the attempt is held: the protected operation and any step depending on it must not run.
-- Rejection cancels the task. The workflow returns to `PLANNING`, where the Planner Agent proposes a replacement task (section 12). The replacement needs its own approval if it includes a protected operation, and must not simply repeat the rejected one. If there is no acceptable alternative, the workflow moves to `CANCELLED`.
+- Rejection cancels the task. The workflow returns to `PLANNING`, where the Planner Agent proposes a replacement task (section 12). If there is no acceptable alternative, the workflow moves to `CANCELLED`.
+- A replacement for a rejected task must not request the same rejected operation again.
+- Any protected operation in a replacement task requires a new approval. Earlier approvals do not carry over.
 - The workflow is `WAITING` only when no other task can progress.
 
 ## 18. State Persistence
@@ -271,6 +273,8 @@ Every transition and rejected transition records: workflow ID, task ID, attempt 
 | Optional task fails, required tasks pass | COMPLETED, failure reported |
 | Required task unfinished | Workflow cannot become COMPLETED |
 | Rejected task replaced, replacement completes | Workflow can become COMPLETED |
+| Replacement requests the rejected operation again | Rejected |
+| Replacement contains a protected operation | New approval required |
 | Partial result | Task not COMPLETED |
 | Blocked progress | Task stays RUNNING until resolved or timed out |
 
