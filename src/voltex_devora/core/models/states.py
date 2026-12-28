@@ -1,0 +1,31 @@
+"""State names defined by ADR-003. Transition rules belong to COMP-005."""
+
+from enum import StrEnum
+
+
+class WorkflowState(StrEnum):
+    CREATED = "CREATED"
+    PLANNING = "PLANNING"
+    READY = "READY"
+    RUNNING = "RUNNING"
+    PAUSED = "PAUSED"
+    WAITING = "WAITING"
+    FINALIZING = "FINALIZING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
+class TaskState(StrEnum):
+    CREATED = "CREATED"
+    BLOCKED = "BLOCKED"
+    READY = "READY"
+    WAITING_APPROVAL = "WAITING_APPROVAL"
+    ASSIGNED = "ASSIGNED"
+    ACCEPTED = "ACCEPTED"
+    RUNNING = "RUNNING"
+    VALIDATING = "VALIDATING"
+    RETRY_PENDING = "RETRY_PENDING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
