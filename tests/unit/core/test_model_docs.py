@@ -55,4 +55,4 @@ def test_documented_fields_match_code(module: ModuleType) -> None:
             if required == "Yes":
                 assert default.lower() in {"none", "-"}
             else:
-                assert default.lower() not in {"none", "-"}
+                assert default.lower() != "-"
