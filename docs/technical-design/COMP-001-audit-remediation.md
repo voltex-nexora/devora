@@ -12,7 +12,7 @@ This record tracks the final consistency review. It does not mark proposed archi
 | Area | Finding | Remediation / disposition |
 |---|---|---|
 | Six model contracts | Existing documentation checks field names and requiredness, but do not prove every documented type/default/validator matches code. | Keep the gap visible. A complete type/default parity contract must be added before declaring model-document parity complete. |
-| Audit events | ADR-003's generic audit sentence can be read as requiring task and attempt IDs for workflow-level transitions too; task attempt ID can be absent before an attempt exists. | Use the discriminated event shape: workflow events carry workflow state context; task events carry task context; task `attempt_id` is nullable only when no attempt has yet been created. ADR-003 wording should be updated in the next full document revision. |
+| Audit events | ADR-003's generic audit sentence can be read as requiring task and attempt IDs for workflow-level transitions too; task attempt ID can be absent before an attempt exists. | Use the discriminated event shape: workflow events carry workflow state context; task events carry task context; task `attempt_id` is nullable only when no attempt has yet been created. ADR-003 section 21 and the event model document have been updated to scope task/attempt identifiers correctly; the clarification remains Proposed pending architectural sign-off. |
 | Configuration | Defaults and limits are implementation defaults, not approved deployment policy. | Keep them explicit and validated; operators must override for deployment needs. No production capacity or timeout guarantee is implied by these defaults. |
 | Serialization | Lone surrogate text was rejected only when a byte limit was supplied; public codec error behavior needed consistency. | UTF-8 encodability is now checked regardless of whether `max_bytes` is supplied. Public decoders normalize malformed input and validation failures to `SerializationError`; unsupported message versions retain `UnsupportedVersionError`. |
 | Interfaces | Protocol conformance existed, but transaction rollback and idempotency behavior had limited executable coverage. | Add tests for rollback on arbitrary exceptions, duplicate message processing, and duplicate task insertion, in addition to the version-conflict test. |
@@ -22,7 +22,7 @@ This record tracks the final consistency review. It does not mark proposed archi
 ## Remaining sign-off items
 
 - Implement a robust model-document parity test covering types, defaults, and validation metadata for all six contracts.
-- Revise ADR-003 section 21 in a full-document edit so audit requirements match the discriminated workflow/task event model.
+- Obtain architectural approval for the ADR-003 audit-event clarification and ADR-003 itself.
 - Review and approve ADR-001, ADR-002, ADR-003, ADR-006 and all model decision lists.
 - Confirm configuration defaults against deployment requirements.
 - Run the complete CI matrix and review any failures before opening the PR as ready for review.
