@@ -39,7 +39,7 @@ The Core Engine must remain independent of component-specific business logic.
 | Data Models | Pydantic |
 | Interfaces | typing.Protocol |
 | State Definitions | Python Enum |
-| Configuration | pydantic-settings |
+| Configuration | Pydantic BaseModel + explicit environment mapping |
 | Static Type Checking | mypy |
 | Testing | pytest |
 | Serialization | Python JSON + custom codec |
@@ -126,7 +126,7 @@ Interfaces must not contain component-specific execution logic.
 
 ### 5.3 Configuration
 
-The configuration package provides centralized, validated settings through `pydantic-settings`.
+The configuration package provides centralized, validated settings using Pydantic models and an explicit `DEVORA_*` environment mapping. Passing an explicit mapping is isolated from the process environment; `.env` files are intentionally not loaded.
 
 Configuration must support environment-based values.
 
@@ -312,7 +312,6 @@ Dependencies should be added only when they provide a clearly defined capability
 Initial runtime dependencies:
 
 - pydantic
-- pydantic-settings
 
 Development dependencies:
 
