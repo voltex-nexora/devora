@@ -6,24 +6,24 @@ from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import (
+    BaseModel,
+    ConfigDict,
     Field,
     SecretStr,
-    TypeAdapter,
     ValidationError,
     field_validator,
     model_validator,
 )
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from voltex_devora.core.exceptions import ConfigurationError
 
 _PREFIX = "DEVORA_"
 
 
-class Settings(BaseSettings):
+class Settings(BaseModel):
     """All values are optional except `model_api_key` in production."""
 
-    model_config = SettingsConfigDict(env_prefix=_PREFIX, extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
@@ -69,8 +69,6 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         )
 
     try:
-        if environ is None:
-            return Settings()
         values: dict[str, str] = {}
         for name in names:
             key = name[len(_PREFIX) :].lower()
@@ -79,7 +77,7 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
                     "duplicate settings", details={name: "duplicate setting name"}
                 )
             values[key] = source[name]
-        return TypeAdapter(Settings).validate_python(values)
+        return Settings.model_validate(values)
     except ValidationError as error:
         details = {
             ".".join(str(part) for part in item["loc"]) or "settings": item["msg"]
