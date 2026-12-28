@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import Field, SecretStr, TypeAdapter, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from voltex_devora.core.exceptions import ConfigurationError
@@ -72,7 +72,7 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
                     "duplicate settings", details={name: "duplicate setting name"}
                 )
             values[key] = source[name]
-        return Settings.model_validate(values)
+        return TypeAdapter(Settings).validate_python(values)
     except ValidationError as error:
         details = {
             ".".join(str(part) for part in item["loc"]) or "settings": item["msg"]
