@@ -72,7 +72,7 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
                     "duplicate settings", details={name: "duplicate setting name"}
                 )
             values[key] = source[name]
-        return Settings(_env_file=None, **values)
+        return Settings.model_validate(values)
     except ValidationError as error:
         details = {
             ".".join(str(part) for part in item["loc"]) or "settings": item["msg"]
