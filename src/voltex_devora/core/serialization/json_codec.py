@@ -42,7 +42,7 @@ def _inspect(data: str) -> Any:
         return json.loads(
             data, object_pairs_hook=_unique_keys, parse_constant=_finite, parse_float=_finite
         )
-    except (json.JSONDecodeError, RecursionError):
+    except (json.JSONDecodeError, RecursionError, ValueError):
         raise SerializationError("invalid JSON") from None
 
 
@@ -54,8 +54,13 @@ def _details(error: ValidationError) -> dict[str, str]:
 
 
 def _check_size(data: str, max_bytes: int | None) -> None:
-    if max_bytes is not None and len(data.encode()) > max_bytes:
-        raise PayloadTooLargeError("data exceeds the size limit")
+    if max_bytes is not None:
+        try:
+            size = len(data.encode("utf-8"))
+        except UnicodeEncodeError:
+            raise SerializationError("data is not valid UTF-8 text") from None
+        if size > max_bytes:
+            raise PayloadTooLargeError("data exceeds the size limit")
 
 
 def to_json(model: BaseModel, *, max_bytes: int | None = None) -> str:

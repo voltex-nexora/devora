@@ -5,18 +5,25 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from voltex_devora.core.exceptions import ConfigurationError
 
 _PREFIX = "DEVORA_"
 
 
-class Settings(BaseSettings):
+class Settings(BaseModel):
     """All values are optional except `model_api_key` in production."""
 
-    model_config = SettingsConfigDict(env_prefix=_PREFIX, extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
@@ -46,22 +53,31 @@ class Settings(BaseSettings):
 
 
 def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
-    """Load settings, rejecting misspelled `DEVORA_*` names.
+    """Load settings from the process environment or an explicit environment mapping.
 
-    Errors name the setting and the problem, never the value. `environ` is used
-    only for the name check; values are read from the process environment.
+    Misspelled `DEVORA_*` names are rejected. Errors identify fields and problems,
+    never values. Supplying `environ` makes loading deterministic and isolated from
+    the process environment.
     """
-    names = os.environ if environ is None else environ
+    source = os.environ if environ is None else environ
     known = {f"{_PREFIX}{field}".upper() for field in Settings.model_fields}
-    unknown = sorted(
-        name for name in names if name.upper().startswith(_PREFIX) and name.upper() not in known
-    )
+    names = [name for name in source if name.upper().startswith(_PREFIX)]
+    unknown = sorted(name for name in names if name.upper() not in known)
     if unknown:
         raise ConfigurationError(
             "unknown settings", details={name: "unknown setting" for name in unknown}
         )
+
     try:
-        return Settings()
+        values: dict[str, str] = {}
+        for name in names:
+            key = name[len(_PREFIX) :].lower()
+            if key in values:
+                raise ConfigurationError(
+                    "duplicate settings", details={name: "duplicate setting name"}
+                )
+            values[key] = source[name]
+        return Settings.model_validate(values)
     except ValidationError as error:
         details = {
             ".".join(str(part) for part in item["loc"]) or "settings": item["msg"]

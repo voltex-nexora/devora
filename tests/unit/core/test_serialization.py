@@ -92,3 +92,13 @@ def test_size_limit() -> None:
 def test_non_finite_numbers_are_not_silently_written(number: float) -> None:
     with pytest.raises(SerializationError):
         to_json(task(value=number))
+
+
+def test_extremely_large_json_integer_is_reported_as_serialization_error() -> None:
+    with pytest.raises(SerializationError, match="invalid JSON"):
+        decode_message('{"value": ' + "9" * 5000 + "}")
+
+
+def test_invalid_unicode_text_is_reported_as_serialization_error() -> None:
+    with pytest.raises(SerializationError, match="UTF-8"):
+        decode_message('{"value": "' + chr(0xD800) + '"}', max_bytes=1024)
