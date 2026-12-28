@@ -46,22 +46,28 @@ class Settings(BaseSettings):
 
 
 def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
-    """Load settings, rejecting misspelled `DEVORA_*` names.
+    """Load settings from the supplied mapping or the process environment.
 
-    Errors name the setting and the problem, never the value. `environ` is used
-    only for the name check; values are read from the process environment.
+    Environment names are matched case-insensitively. Supplying `environ`
+    makes loading deterministic and independent of the process environment.
+    Errors name the setting and the problem, never the value.
     """
     names = os.environ if environ is None else environ
-    known = {f"{_PREFIX}{field}".upper() for field in Settings.model_fields}
+    normalized = {name.upper(): value for name, value in names.items()}
+    known = {f"{_PREFIX}{field}".upper(): field for field in Settings.model_fields}
     unknown = sorted(
-        name for name in names if name.upper().startswith(_PREFIX) and name.upper() not in known
+        name for name in normalized if name.startswith(_PREFIX) and name not in known
     )
     if unknown:
         raise ConfigurationError(
             "unknown settings", details={name: "unknown setting" for name in unknown}
         )
+    values = {
+        field_name: normalized.get(f"{_PREFIX}{field_name}".upper(), field.default)
+        for field_name, field in Settings.model_fields.items()
+    }
     try:
-        return Settings()
+        return Settings(**values)
     except ValidationError as error:
         details = {
             ".".join(str(part) for part in item["loc"]) or "settings": item["msg"]
