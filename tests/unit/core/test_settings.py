@@ -25,6 +25,23 @@ def test_values_come_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert load_settings().max_concurrent_tasks == 8
 
 
+def test_supplied_mapping_controls_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DEVORA_MAX_RETRIES", "9")
+    settings = load_settings({"DEVORA_MAX_RETRIES": "2"})
+    assert settings.max_retries == 2
+
+
+def test_supplied_mapping_is_independent_of_process_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEVORA_MAX_RETRIES", "9")
+    assert load_settings({}).max_retries == 3
+
+
+def test_supplied_mapping_is_case_insensitive() -> None:
+    assert load_settings({"devora_max_retries": "4"}).max_retries == 4
+
+
 @pytest.mark.parametrize(
     ("name", "value"),
     [
