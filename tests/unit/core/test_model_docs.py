@@ -85,7 +85,7 @@ def test_documented_fields_match_code(module: ModuleType) -> None:
         model = next(
             cls
             for cls in vars(module).values()
-            if isinstance(cls, type) and cls.__name__ == model_name
+            if isinstance(cls, type) and issubclass(cls, BaseModel) and cls.__name__ == model_name
         )
         for field_name, (type_name, required, default) in fields.items():
             assert type_name, f"{model_name}.{field_name} is missing its type"
