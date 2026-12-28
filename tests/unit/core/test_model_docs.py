@@ -2,10 +2,9 @@
 
 import re
 from enum import Enum
-from types import UnionType
-from typing import Annotated, Literal, Union, get_args, get_origin
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, UnionType
+from typing import Annotated, Literal, Union, get_args, get_origin
 
 import pytest
 from pydantic import AwareDatetime, BaseModel, JsonValue
@@ -14,7 +13,6 @@ from voltex_devora.core.models import agent, approval, events, message, task, wo
 
 DOCS = Path(__file__).parents[3] / "docs/technical-design/models"
 MODULES = [agent, approval, events, message, task, workflow]
-
 
 
 def documented_type(annotation: object) -> str:
