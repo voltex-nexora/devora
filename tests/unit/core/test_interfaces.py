@@ -44,9 +44,7 @@ from voltex_devora.core.models.message import (
 class FakeAgentChannel:
     async def report_progress(self, message: TaskProgress) -> None: ...
 
-    async def request_approval(
-        self, message: ApprovalRequestMessage
-    ) -> ApprovalResponseMessage:
+    async def request_approval(self, message: ApprovalRequestMessage) -> ApprovalResponseMessage:
         raise NotImplementedError
 
 
