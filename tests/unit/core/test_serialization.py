@@ -106,7 +106,11 @@ def test_invalid_unicode_is_rejected_without_a_size_limit() -> None:
 
 
 def test_invalid_unicode_is_rejected_by_generic_decoder() -> None:
-    data = '{"workflow_id": "W", "created_at": "2026-12-28T10:00:00Z", "unknown": "' + chr(0xD800) + '"}'
+    data = (
+        '{"workflow_id": "W", "created_at": "2026-12-28T10:00:00Z", "unknown": "'
+        + chr(0xD800)
+        + '"}'
+    )
     with pytest.raises(SerializationError, match="UTF-8"):
         from_json(Workflow, data)
 
