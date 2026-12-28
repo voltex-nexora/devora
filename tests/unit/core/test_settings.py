@@ -51,3 +51,27 @@ def test_secret_is_never_shown(monkeypatch: pytest.MonkeyPatch) -> None:
         load_settings()
     assert "do-not-print" not in f"{caught.value} {caught.value.details}"
     assert caught.value.__suppress_context__
+
+
+def test_explicit_environment_mapping_is_used_without_process_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEVORA_MAX_RETRIES", "9")
+    settings = load_settings({"DEVORA_MAX_RETRIES": "2"})
+    assert settings.max_retries == 2
+
+
+def test_explicit_environment_mapping_does_not_fall_back_to_process_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEVORA_MAX_RETRIES", "9")
+    assert load_settings({}).max_retries == 3
+
+
+def test_explicit_environment_mapping_is_case_insensitive() -> None:
+    assert load_settings({"devora_MAX_RETRIES": "2"}).max_retries == 2
+
+
+def test_duplicate_case_insensitive_environment_names_are_rejected() -> None:
+    with pytest.raises(ConfigurationError, match="duplicate settings"):
+        load_settings({"DEVORA_MAX_RETRIES": "2", "devora_max_retries": "3"})
