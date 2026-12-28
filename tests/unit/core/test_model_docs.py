@@ -2,16 +2,50 @@
 
 import re
 from enum import Enum
+from types import UnionType
+from typing import Annotated, Literal, Union, get_args, get_origin
 from pathlib import Path
 from types import ModuleType
 
 import pytest
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, JsonValue
 
 from voltex_devora.core.models import agent, approval, events, message, task, workflow
 
 DOCS = Path(__file__).parents[3] / "docs/technical-design/models"
 MODULES = [agent, approval, events, message, task, workflow]
+
+
+
+def documented_type(annotation: object) -> str:
+    """Render supported Pydantic annotations in the model-document table vocabulary."""
+    origin = get_origin(annotation)
+    args = get_args(annotation)
+
+    if origin is Annotated:
+        return documented_type(args[0])
+    if annotation is JsonValue:
+        return "JsonValue"
+    if annotation is AwareDatetime:
+        return "UTC datetime"
+    if origin is Literal:
+        return f"one of: {', '.join(str(value) for value in args)}"
+    if origin in (Union, UnionType):
+        non_none = [item for item in args if item is not type(None)]
+        if len(non_none) == 1 and len(non_none) != len(args):
+            return f"{documented_type(non_none[0])} or None"
+        return " or ".join(documented_type(item) for item in non_none)
+    if origin is tuple:
+        return f"tuple of {documented_type(args[0])}"
+    if origin is dict:
+        return f"dict of {documented_type(args[0])} to {documented_type(args[1])}"
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return annotation.__name__
+    if isinstance(annotation, type) and issubclass(annotation, Enum):
+        return annotation.__name__
+    if annotation in (str, int, float, bool):
+        return annotation.__name__
+    raise AssertionError(f"unsupported documented model annotation: {annotation!r}")
 
 
 def documented(text: str) -> dict[str, dict[str, tuple[str, str, str]]]:
@@ -57,6 +91,10 @@ def test_documented_fields_match_code(module: ModuleType) -> None:
         )
         for field_name, (type_name, required, default) in fields.items():
             assert type_name, f"{model_name}.{field_name} is missing its type"
+            assert type_name == documented_type(info.annotation), (
+                f"{model_name}.{field_name}: documented type {type_name!r} "
+                f"does not match code type {documented_type(info.annotation)!r}"
+            )
             assert default, f"{model_name}.{field_name} is missing its default"
             info = model.model_fields[field_name]
             if info.is_required():
