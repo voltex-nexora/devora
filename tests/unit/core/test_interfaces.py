@@ -1,4 +1,4 @@
-"""An in-memory fake shows the storage contract can be implemented and used."""
+"""An in-memory fake demonstrates the storage Protocol's behavioral guarantees."""
 
 import asyncio
 import contextlib
@@ -112,5 +112,37 @@ def test_version_conflict_rolls_the_transaction_back() -> None:
                 await unit.update_task(make_task().evolve(version=2), expected_version=1)
                 await unit.update_task(make_task().evolve(version=2), expected_version=1)
         assert storage.tasks["T"].version == 1
+
+    asyncio.run(scenario())
+
+
+def test_any_exception_rolls_the_transaction_back() -> None:
+    async def scenario() -> None:
+        storage = FakeStorage()
+        with pytest.raises(RuntimeError, match="abort"):
+            async with storage.transaction() as unit:
+                await unit.add_task(make_task())
+                raise RuntimeError("abort")
+        assert storage.tasks == {}
+
+    asyncio.run(scenario())
+
+
+def test_message_processing_is_idempotent_within_a_unit_of_work() -> None:
+    async def scenario() -> None:
+        unit = FakeUnit({})
+        assert await unit.mark_processed("MSG-1") is True
+        assert await unit.mark_processed("MSG-1") is False
+
+    asyncio.run(scenario())
+
+
+def test_duplicate_task_insert_is_rejected_without_overwriting() -> None:
+    async def scenario() -> None:
+        unit = FakeUnit({"T": make_task()})
+        replacement = make_task().evolve(description="replacement")
+        with pytest.raises(DuplicateRecordError):
+            await unit.add_task(replacement)
+        assert (await unit.get_task("T")).description == "d"
 
     asyncio.run(scenario())
