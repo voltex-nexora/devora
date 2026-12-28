@@ -299,4 +299,4 @@ The ADR is ready for acceptance when the states and transitions are reviewed, it
 **Review Status:** Pending  
 **Implementation Status:** Not Started
 
-References: System Architecture, ADR-001, ADR-002, ADR-005 (planned), ADR-006 (planned).
+References: System Architecture, ADR-001, ADR-002, ADR-005 (planned), [ADR-006](ADR-006-human-control-and-approval-model.md) (Proposed).
