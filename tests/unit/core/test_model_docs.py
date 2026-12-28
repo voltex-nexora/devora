@@ -40,4 +40,15 @@ def test_documented_fields_match_code(module: ModuleType) -> None:
         and cls.__name__ != "WireModel"
     }
     text = (DOCS / f"{name.split('.')[-1]}.md").read_text(encoding="utf-8")
-    assert documented(text) == expected
+    actual = documented(text)
+    assert {model: {field: item[1] for field, item in fields.items()} for model, fields in actual.items()} == expected
+
+    # Every documented field must state its type and a default disposition.
+    for fields in actual.values():
+        for type_name, required, default in fields.values():
+            assert type_name
+            assert default
+            if required == "Yes":
+                assert default.lower() in {"none", "-"}
+            else:
+                assert default.lower() not in {"none", "-"}
