@@ -46,13 +46,14 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 - Required strings and string list items must not be empty, unless a rule below says otherwise.
 - `timestamp` is timezone-aware UTC.
 - `entity` selects the model, so workflow and task states cannot be mixed.
+- Workflow events carry workflow-level state context only. Task events carry `task_id`; `attempt_id` is null only before an execution attempt exists and must identify the active attempt once one exists.
 - Transition validity is not checked here (COMP-005).
 - Producers must not put secrets in text fields; the model cannot detect them.
 
 ## Proposed Decisions
 
 - Fields `entity` and `accepted`.
-- `attempt_id` is optional on task events.
+- `attempt_id` is null only for task transitions that happen before an execution attempt exists; after an attempt is created, the active attempt ID is required.
 
 ## Pending Decisions
 
