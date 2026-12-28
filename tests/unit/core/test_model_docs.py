@@ -1,6 +1,7 @@
 """The model documents must list the same fields as the code."""
 
 import re
+from enum import Enum
 from pathlib import Path
 from types import ModuleType
 
@@ -48,11 +49,35 @@ def test_documented_fields_match_code(module: ModuleType) -> None:
     assert documented_requiredness == expected
 
     # Every field must document a type and whether it has a default.
-    for fields in actual.values():
-        for type_name, required, default in fields.values():
-            assert type_name
-            assert default
-            if required == "Yes":
+    for model_name, fields in actual.items():
+        model = next(
+            cls
+            for cls in vars(module).values()
+            if isinstance(cls, type) and cls.__name__ == model_name
+        )
+        for field_name, (type_name, required, default) in fields.items():
+            assert type_name, f"{model_name}.{field_name} is missing its type"
+            assert default, f"{model_name}.{field_name} is missing its default"
+            info = model.model_fields[field_name]
+            if info.is_required():
+                assert required == "Yes"
                 assert default.lower() in {"none", "-"}
+                continue
+
+            assert required == "No"
+            assert default.lower() != "-"
+            expected_default = info.default
+            if isinstance(expected_default, Enum):
+                expected_default = expected_default.value
+            elif isinstance(expected_default, tuple):
+                expected_default = repr(expected_default)
+            elif isinstance(expected_default, bool):
+                expected_default = str(expected_default)
+            elif expected_default is None:
+                expected_default = "None"
             else:
-                assert default.lower() != "-"
+                expected_default = str(expected_default)
+            assert default.casefold() == expected_default.casefold(), (
+                f"{model_name}.{field_name}: documented default {default!r} "
+                f"does not match code default {expected_default!r}"
+            )
