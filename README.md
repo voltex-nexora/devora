@@ -21,7 +21,7 @@ An Engineering Initiative by **VOLTEX NEXORA**
 
 ---
 
-> **Current status:** Design phase. This repository contains architecture documents only; no implementation code exists yet.
+> **Current status:** Early development. The Core Engine contracts (COMP-001) are implemented and tested; the Orchestrator and agents are not built yet.
 
 **Documentation:** [System Architecture](docs/architecture/system-architecture.md) · [ADR-001: Orchestrator Design](docs/architecture/decisions/ADR-001-orchestrator-design.md) · [ADR-002: Communication Protocol](docs/architecture/decisions/ADR-002-agent-communication-protocol.md) · [ADR-003: Workflow Lifecycle](docs/architecture/decisions/ADR-003-workflow-state-lifecycle.md)
 
@@ -52,6 +52,13 @@ A centralized orchestration layer will coordinate agent activities while maintai
 *"Distributed" refers to responsibilities spread across specialized agents; distributed execution is a future goal.*
 
 ---
+
+### Development
+
+```bash
+pip install -e '.[dev]'
+ruff check . && ruff format --check . && mypy && pytest
+```
 
 ## 2. Vision
 

@@ -147,9 +147,7 @@ def test_models_match_schema_under_mutation(message_type: str) -> None:
     assert (looser, stricter) == ([], [])
 
 
-@pytest.mark.parametrize(
-    "stamp", ["abc", "2026-12-28T10:00:00", "2026-12-28T10:00:00+05:30"]
-)
+@pytest.mark.parametrize("stamp", ["abc", "2026-12-28T10:00:00", "2026-12-28T10:00:00+05:30"])
 def test_timestamp_must_be_utc(stamp: str) -> None:
     assert not accepted({**sample("task_cancel"), "timestamp": stamp})
 

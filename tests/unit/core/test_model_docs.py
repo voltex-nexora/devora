@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 from pydantic import BaseModel
@@ -25,12 +26,11 @@ def documented(text: str) -> dict[str, dict[str, str]]:
 
 
 @pytest.mark.parametrize("module", MODULES, ids=lambda module: module.__name__.split(".")[-1])
-def test_documented_fields_match_code(module: object) -> None:
-    name = getattr(module, "__name__")
+def test_documented_fields_match_code(module: ModuleType) -> None:
+    name = module.__name__
     expected = {
         cls.__name__: {
-            field: "Yes" if info.is_required() else "No"
-            for field, info in cls.model_fields.items()
+            field: "Yes" if info.is_required() else "No" for field, info in cls.model_fields.items()
         }
         for cls in vars(module).values()
         if isinstance(cls, type)

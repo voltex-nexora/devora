@@ -93,7 +93,7 @@ def test_required_fields(field: str) -> None:
 def test_record_is_frozen_and_evolve_revalidates() -> None:
     task = make()
     with pytest.raises(ValidationError):
-        setattr(task, "retry_count", 1)
+        task.retry_count = 1  # type: ignore[misc]
     assert task.evolve(status=TaskState.READY).status is TaskState.READY
     assert task.status is TaskState.CREATED
     with pytest.raises(ValidationError):

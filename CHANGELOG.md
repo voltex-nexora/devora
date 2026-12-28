@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- COMP-001 configuration, serialization, interface contracts, and CI workflow.
 - COMP-001 shared data models (task, workflow, agent, message, approval, audit event) with tests.
 - COMP-001 Core Engine technical design (proposed).
 - ADR-003: Workflow State & Lifecycle Management.

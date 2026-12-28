@@ -22,3 +22,33 @@ class SerializationError(DevoraError):
     """Data could not be serialized or deserialized."""
 
     code = "SERIALIZATION_ERROR"
+
+
+class UnsupportedVersionError(SerializationError):
+    """A message declares a protocol version that is not supported."""
+
+    code = "UNSUPPORTED_VERSION"
+
+
+class PayloadTooLargeError(SerializationError):
+    """Serialized data exceeds the configured size limit."""
+
+    code = "PAYLOAD_TOO_LARGE"
+
+
+class NotFoundError(DevoraError):
+    """A requested record does not exist."""
+
+    code = "NOT_FOUND"
+
+
+class DuplicateRecordError(DevoraError):
+    """A record with the same identifier already exists."""
+
+    code = "DUPLICATE_RECORD"
+
+
+class ConcurrencyConflictError(DevoraError):
+    """A record changed since it was read."""
+
+    code = "CONCURRENCY_CONFLICT"

@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "mypy>=1.11", "jsonschema>=4", "types-jsonschema>=4"]
+dev = ["pytest>=8", "mypy>=1.11", "jsonschema>=4", "types-jsonschema>=4", "ruff>=0.6", "check-jsonschema>=0.29"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -29,3 +29,10 @@ testpaths = ["tests"]
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]

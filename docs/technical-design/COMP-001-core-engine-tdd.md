@@ -93,6 +93,8 @@ devora/
             ├── test_approval_models.py
             ├── test_audit_events.py
             ├── test_serialization.py
+            ├── test_settings.py
+            ├── test_model_docs.py
             └── test_interfaces.py
 ```
 
@@ -207,6 +209,48 @@ Fields, types, defaults, validation rules, and open decisions are defined in one
 
 Proposed decisions (AG-DEC-001 to 004, APR-DEC-001 and 002) are listed in the Agent and Approval documents. All of them await review.
 
+### 8.4 Configuration
+
+Settings are read from `DEVORA_*` environment variables; `.env` files are not loaded. Only `model_api_key` is conditionally required (in production). Unknown `DEVORA_*` names, blank secrets, and out-of-range values are rejected. Errors never include values. All defaults and limits are **Proposed**.
+
+| Setting | Default | Rule |
+|---|---|---|
+| environment | development | development, test, production |
+| log_level | INFO | DEBUG, INFO, WARNING, ERROR |
+| database_path | devora.db | Path |
+| max_concurrent_tasks | 4 | 1 to 64 |
+| max_retries | 3 | 0 to 10 |
+| ack_timeout_seconds | 30 | At least 1 |
+| execution_timeout_seconds | 900 | At least 1 |
+| validation_timeout_seconds | 300 | At least 1 |
+| approval_timeout_seconds | 3600 | At least 1 |
+| escalation_timeout_seconds | 86400 | At least 1 |
+| max_payload_bytes | 1000000 | At least 1024 |
+| model_api_key | none | Secret, not blank, required in production |
+
+### 8.5 Serialization
+
+- Enums are written as values, UTC datetimes with `Z`, nullable fields as `null`; optional wire fields are omitted.
+- Input with invalid JSON, duplicate keys, or non-finite numbers is rejected, and non-finite numbers are not written.
+- Only protocol version `0.1` is accepted; other versions raise `UnsupportedVersionError`.
+- Size limits are applied when the caller passes `max_bytes`.
+- Validation errors name the location and problem, never the input value.
+
+### 8.6 Interfaces
+
+| Contract | Implemented by | Used by |
+|---|---|---|
+| AgentHandler | Agents | COMP-006 Communication Layer |
+| AgentChannel | COMP-006 Communication Layer | Agents |
+| Orchestrator | COMP-002 Orchestrator | User-facing callers |
+| Storage, UnitOfWork | Persistence used by COMP-005 | COMP-002, COMP-005 |
+
+Method signatures are in `src/voltex_devora/core/interfaces/` and are **Proposed**. Shared errors: `NotFoundError`, `DuplicateRecordError`, `ConcurrencyConflictError`. State transition errors belong to COMP-005.
+
+### 8.7 Continuous Integration
+
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: Ruff lint and format checks, strict mypy, JSON Schema validation, and pytest on Python 3.12 and 3.13, then a package build and installed-wheel check.
+
 ## 9. Exception Handling
 
 `exceptions.py` provides shared base exceptions and common Core Engine errors.
@@ -308,15 +352,15 @@ The following items require detailed evaluation before implementation:
 - Review of the proposed fields and decisions in the model documents.
 - Risk level values (ADR-006).
 - Storage of attempt history and retry limits.
-- Interface method signatures.
+- Review of the interface method signatures and configuration defaults.
 - Serialization compatibility and versioning policy.
-- Dependency version constraints.
+- Locking exact dependency versions.
 - Public API and package export policy.
 
 ## 16. Status
 
 **Current Status:** Proposed  
 **Review Status:** Pending  
-**Implementation Status:** Not Started
+**Implementation Status:** Implemented, pending review
 
 This document defines the proposed technical design for COMP-001. Implementation must begin only after the shared contracts and their dependencies have been reviewed and approved.
