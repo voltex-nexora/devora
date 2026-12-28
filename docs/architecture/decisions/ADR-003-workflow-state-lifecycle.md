@@ -4,7 +4,7 @@
 **Title:** Workflow State & Lifecycle Management  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.1.0-dev  
+**Document Version:** 0.2.0-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Decision Type:** Core Architecture  
@@ -160,7 +160,8 @@ A task is assigned only when it is `READY`, the workflow is `RUNNING`, a capable
 
 - A task stays `BLOCKED` until all required dependencies are `COMPLETED`.
 - Dependency cycles are rejected during `PLANNING`.
-- If a required dependency ends as `FAILED` or `CANCELLED`, dependent tasks are cancelled, or replanned if the failure policy allows.
+- If a required dependency ends as `FAILED` or `CANCELLED` and is not replaced, dependent tasks are cancelled.
+- **Replacement:** when replanning, a new task may replace a `FAILED` or `CANCELLED` task. The old task keeps its terminal state and records `replaced_by`. Dependents of the old task are moved to the new one, and stay `BLOCKED` until it is `COMPLETED`, before any cancellation cascade is applied.
 
 ## 13. Parallel Execution
 
@@ -172,6 +173,10 @@ Independent tasks may run concurrently. Tasks writing to the same file, branch, 
 - Each retry creates a new `attempt_id`.
 - Results from old attempts never change the current state.
 - Before retrying work with side effects, the Orchestrator checks what the previous attempt changed.
+
+**Partial results.** A `task_result` with status `partial` moves the task to `VALIDATING` and never directly to `COMPLETED`. The Orchestrator records what was delivered, then retries the remaining work with a new `attempt_id`, or marks the task `FAILED` if the retry limit is reached.
+
+**Blocked progress.** A `task_progress` with status `blocked` does not change the task state; it stays `RUNNING` and the reason is recorded. If approval is needed, the task moves to `WAITING_APPROVAL`. If the block is not resolved before the execution timeout, the timeout rule in section 15 applies.
 
 ## 15. Timeout Management
 
@@ -197,7 +202,7 @@ All values are configurable.
 - A protected operation never executes without valid approval.
 - Approval is bound to the operation, target, and attempt_id. Expiry duration and approver roles are defined by the approval policy in ADR-006.
 - While a response is pending, the attempt is held: the protected operation and any step depending on it must not run.
-- Rejection cancels the task. The workflow returns to `PLANNING` for an alternative, or moves to `CANCELLED`.
+- Rejection cancels the task. The workflow returns to `PLANNING`, where the Planner Agent proposes a replacement task (section 12). The replacement needs its own approval if it includes a protected operation, and must not simply repeat the rejected one. If there is no acceptable alternative, the workflow moves to `CANCELLED`.
 - The workflow is `WAITING` only when no other task can progress.
 
 ## 18. State Persistence
@@ -224,12 +229,12 @@ The failure policy is set per task:
 | Policy | Effect of a FAILED task |
 |---|---|
 | fail_workflow (default) | Cancel unfinished tasks; workflow becomes FAILED |
-| replan | Workflow returns to PLANNING |
+| replan | Workflow returns to PLANNING to create a replacement task |
 | continue | Only for optional tasks; the workflow proceeds and reports the failure |
 
 A workflow can become `COMPLETED` only when:
 
-- All required tasks are `COMPLETED` and final checks pass.
+- All required tasks are `COMPLETED`, or replaced by a task chain that ends in a `COMPLETED` task, and final checks pass.
 - Every optional task is in a terminal state.
 
 An optional task failure is recorded, does not by itself make the workflow `FAILED`, and is listed in the final result. A required task cannot use the `continue` policy.
@@ -265,6 +270,9 @@ Every transition and rejected transition records: workflow ID, task ID, attempt 
 | Pause from RUNNING, then resume | Returns to RUNNING |
 | Optional task fails, required tasks pass | COMPLETED, failure reported |
 | Required task unfinished | Workflow cannot become COMPLETED |
+| Rejected task replaced, replacement completes | Workflow can become COMPLETED |
+| Partial result | Task not COMPLETED |
+| Blocked progress | Task stays RUNNING until resolved or timed out |
 
 The ADR is ready for acceptance when the states and transitions are reviewed, it is consistent with ADR-001 and ADR-002, and the failure and approval policies are agreed.
 

@@ -15,5 +15,7 @@
 - Aligned components and control flow between ADR-001 and the System Architecture.
 
 ### Fixed
+- ADR-003: replacement tasks so a replanned workflow can complete; rules for partial results and blocked progress.
+- Aligned retry behavior, planning responsibility, and ADR references across documents.
 - Corrected the outdated ADR-003 title and filename references.
 - Removed duplicate workflow and task state definitions outside ADR-003.

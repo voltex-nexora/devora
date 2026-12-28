@@ -5,7 +5,7 @@
 **Title:** Orchestrator Design  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.0-dev  
+**Document Version:** 0.3.1-dev  
 **Status:** Proposed  
 **Decision Type:** Core Architecture  
 **Related Document:** `docs/architecture/system-architecture.md`
@@ -234,8 +234,8 @@ When an output does not satisfy its acceptance criteria:
 
 1. The Orchestrator records the validation result.
 2. The relevant findings are associated with the task.
-3. A correction task is created when appropriate.
-4. The task is routed to the responsible agent.
+3. If retry is allowed, the same task is retried with a new `attempt_id` (see ADR-002 and ADR-003).
+4. The findings are sent to the responsible agent with the new assignment.
 5. The updated result is validated again.
 
 ### 9.2 Retry Control
@@ -444,17 +444,17 @@ Implementation completion is not implied by acceptance of this ADR.
 ## 19. References
 
 1. `docs/architecture/system-architecture.md`
-2. ADR-002: Agent Communication Protocol
+2. [ADR-002: Agent Communication Protocol](ADR-002-agent-communication-protocol.md)
 3. [ADR-003: Workflow State & Lifecycle Management](ADR-003-workflow-state-lifecycle.md)
 4. ADR-005: Execution Isolation Strategy
 5. ADR-006: Human Approval and Permission Model
 
-Related ADRs are planned documents and will be linked when created.
+ADR-005 and ADR-006 are planned and will be linked when created.
 
 ## 20. Document Status
 
 **ADR ID:** VD-ADR-001  
-**Version:** 0.3.0-dev  
+**Version:** 0.3.1-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Implementation Status:** Not Started

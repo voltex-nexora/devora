@@ -76,7 +76,7 @@ DEVORA is designed around three primary architectural layers.
 
 The central coordination layer responsible for:
 
-- Workflow planning and task decomposition.
+- Planning coordination (the Planner Agent performs task decomposition).
 - Agent selection and task assignment.
 - Dependency and execution-state management.
 - Inter-agent communication coordination.

@@ -2,7 +2,7 @@
 # VOLTEX DEVORA — System Architecture
 
 **Document ID:** VD-ARCH-001  
-**Document Version:** 0.3.0-dev  
+**Document Version:** 0.3.1-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Organization:** VOLTEX NEXORA  
@@ -75,7 +75,7 @@ The Orchestration Layer serves as the central control plane.
 Responsibilities:
 
 - Workflow initialization and management.
-- Task decomposition and assignment.
+- Task decomposition coordination (performed by the Planner Agent) and task assignment.
 - Agent selection and coordination.
 - Dependency management.
 - Execution-state tracking.
@@ -443,7 +443,7 @@ The initial implementation must consider:
 
 ## 14. Document Status and Versioning
 
-**Document Version:** 0.3.0-dev  
+**Document Version:** 0.3.1-dev  
 **Document Status:** Proposed  
 **Review Status:** Pending
 

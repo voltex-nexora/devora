@@ -4,7 +4,7 @@
 **Title:** Agent Communication Protocol  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.1-dev  
+**Document Version:** 0.3.2-dev  
 **Protocol Version:** 0.1  
 **Status:** Proposed  
 **Review Status:** Pending  
@@ -930,10 +930,10 @@ This ADR depends on:
 
 - ADR-001 — Orchestrator Design.
 - System Architecture — Communication Layer and Agent Registry definitions.
+- [ADR-003 — Workflow State and Lifecycle Management](ADR-003-workflow-state-lifecycle.md) (Proposed).
 
 Related future decisions:
 
-- ADR-003 — Workflow State and Lifecycle Management.
 - ADR-006 — Human Control and Approval Model.
 
 Changes to the message protocol must be reviewed against these related architectural decisions.
@@ -955,7 +955,7 @@ Any significant changes to the protocol must be documented through an updated AD
 | Property | Value |
 |---|---|
 | ADR ID | VD-ADR-002 |
-| Document Version | 0.3.1-dev |
+| Document Version | 0.3.2-dev |
 | Protocol Version | 0.1 |
 | Status | Proposed |
 | Review Status | Pending |
