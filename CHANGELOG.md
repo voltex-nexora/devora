@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- COMP-001 shared data models (task, workflow, agent, message, approval, audit event) with tests.
 - COMP-001 Core Engine technical design (proposed).
 - ADR-003: Workflow State & Lifecycle Management.
 - ADR-002: Agent Communication Protocol (v0.3.0-dev) with a formal message JSON Schema.

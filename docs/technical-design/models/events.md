@@ -1,0 +1,59 @@
+# COMP-001 Model: Audit Event
+
+**Status:** Proposed  
+**Review Status:** Pending  
+**Code:** `src/voltex_devora/core/models/events.py`  
+**Parent:** [COMP-001 Technical Design](../COMP-001-core-engine-tdd.md)
+
+A record of an accepted or rejected state transition request.
+
+All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. The `Source` column names where a field comes from; **Proposed** means no ADR defines it yet.
+
+## Fields
+
+### WorkflowAuditEvent
+
+| Field | Type | Required | Default | Source |
+|---|---|---|---|---|
+| workflow_id | str | Yes | none | ADR-003 section 21 |
+| trigger | str | Yes | none | ADR-003 section 21 |
+| actor | str | Yes | none | ADR-003 section 21 |
+| timestamp | UTC datetime | Yes | none | ADR-003 section 21 |
+| reason | str | Yes | none | ADR-003 section 21 |
+| accepted | bool | Yes | none | **Proposed** |
+| entity | one of: workflow | Yes | none | **Proposed** |
+| previous_state | WorkflowState | Yes | none | ADR-003 section 21 |
+| requested_state | WorkflowState | Yes | none | ADR-003 section 21 |
+
+### TaskAuditEvent
+
+| Field | Type | Required | Default | Source |
+|---|---|---|---|---|
+| workflow_id | str | Yes | none | ADR-003 section 21 |
+| trigger | str | Yes | none | ADR-003 section 21 |
+| actor | str | Yes | none | ADR-003 section 21 |
+| timestamp | UTC datetime | Yes | none | ADR-003 section 21 |
+| reason | str | Yes | none | ADR-003 section 21 |
+| accepted | bool | Yes | none | **Proposed** |
+| entity | one of: task | Yes | none | **Proposed** |
+| task_id | str | Yes | none | ADR-003 section 21 |
+| attempt_id | str or None | No | None | ADR-003 section 21 |
+| previous_state | TaskState | Yes | none | ADR-003 section 21 |
+| requested_state | TaskState | Yes | none | ADR-003 section 21 |
+
+## Validation Rules
+
+- Required strings and string list items must not be empty, unless a rule below says otherwise.
+- `timestamp` is timezone-aware UTC.
+- `entity` selects the model, so workflow and task states cannot be mixed.
+- Transition validity is not checked here (COMP-005).
+- Producers must not put secrets in text fields; the model cannot detect them.
+
+## Proposed Decisions
+
+- Fields `entity` and `accepted`.
+- `attempt_id` is optional on task events.
+
+## Pending Decisions
+
+- Event identifier, storage, and retention (COMP-010).

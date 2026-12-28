@@ -63,6 +63,7 @@ devora/
 │           ├── exceptions.py
 │           ├── models/
 │           │   ├── __init__.py
+│           │   ├── base.py
 │           │   ├── states.py
 │           │   ├── workflow.py
 │           │   ├── task.py
@@ -87,6 +88,10 @@ devora/
             ├── test_state_contract.py
             ├── test_message_schema.py
             ├── test_models.py
+            ├── test_workflow_model.py
+            ├── test_agent_model.py
+            ├── test_approval_models.py
+            ├── test_audit_events.py
             ├── test_serialization.py
             └── test_interfaces.py
 ```
@@ -189,76 +194,18 @@ The implementation must apply these rules:
 
 ADR-002 and the JSON Schema remain authoritative for the message contract.
 
-### 8.1 Proposed Model Fields
+### 8.1 Model Specifications
 
-Fields marked *proposed* are not defined in an ADR and need review.
+Fields, types, defaults, validation rules, and open decisions are defined in one document per model:
 
-**Task** (ADR-001 section 7, ADR-003)
+- [Task](models/task.md)
+- [Workflow](models/workflow.md)
+- [Agent](models/agent.md)
+- [Message](models/message.md)
+- [Approval](models/approval.md)
+- [Audit Event](models/events.md)
 
-| Field | Type | Notes |
-|---|---|---|
-| task_id, workflow_id | str | Required |
-| description | str | Required, non-empty task objective |
-| context | dict of str to JsonValue | Required by `task_assignment`; may be empty |
-| constraints | list of str | Required by `task_assignment`; may be empty |
-| task_type | str | *Proposed*; matched against agent `supported_task_types` |
-| resources | list of str | *Proposed*; files, branches, environments, or configuration the task writes to (ADR-003 section 13) |
-| assigned_agent | str or None | Agent ID |
-| dependencies | list of str | Task IDs |
-| priority | Priority | low, normal, high; default normal (*proposed*) |
-| status | TaskState | ADR-003 |
-| expected_output | ExpectedOutput | Same shape as in the schema |
-| retry_count | int | Zero or more |
-| attempt_id | str or None | Current attempt |
-| optional | bool | Default false |
-| failure_policy | FailurePolicy | fail_workflow (default), replan, continue; `continue` only if optional |
-| replaced_by | str or None | Replacement task ID |
-| version | int | Record version |
-
-`replaced_by`, `optional`, and `failure_policy` are defined in ADR-001 section 7; replacement behavior is in ADR-003 section 12.
-
-Task validation rules:
-
-- `failure_policy` may be `continue` only when `optional` is true.
-- `dependencies` must not contain duplicates or the task's own ID.
-- `assigned_agent` must be `AG-01` to `AG-08`.
-- `assigned_agent` and `attempt_id` are required in `ASSIGNED`, `ACCEPTED`, and `RUNNING`.
-- `replaced_by` is allowed only on a `FAILED` or `CANCELLED` task, and must differ from `task_id`.
-- `retry_count` is at least 0; `version` is at least 1.
-
-Dependency cycles span several tasks, so the Dependency Manager checks them, not the Task model.
-
-**Workflow** (ADR-003)
-
-| Field | Type | Notes |
-|---|---|---|
-| workflow_id | str | Required |
-| status | WorkflowState | ADR-003 |
-| resume_state | WorkflowState or None | Set only while PAUSED |
-| version | int | Record version |
-| created_at | AwareDatetime | *Proposed* |
-
-**Agent** (ADR-001 section 6.2, ADR-002 section 8.1)
-
-| Field | Type |
-|---|---|
-| agent_id, name, version | str |
-| capabilities, supported_task_types, protocol_versions | list of str |
-| available, enabled | bool |
-
-**Approval** (ADR-002 sections 7.7 and 7.8)
-
-| Model | Fields |
-|---|---|
-| ApprovalRequest | approval_id, operation, target, description, requested_by |
-| ApprovalDecision | approval_id, decision, operation, target, decision_by, decision_timestamp, expires_at, reason (optional) |
-| ApprovalRecord (*proposed*) | request, decision or None, attempt_id, risk_level |
-
-`risk_level` is assigned by the Orchestrator, never by an agent. Its allowed values are to be defined in ADR-006.
-
-**Audit event** (ADR-003 section 21)
-
-`workflow_id`, `task_id` (optional), `attempt_id` (optional), `previous_state`, `requested_state`, `trigger`, `actor`, `timestamp`, `reason`, `accepted` (*proposed*, marks rejected transitions).
+Proposed decisions (AG-DEC-001 to 004, APR-DEC-001 and 002) are listed in the Agent and Approval documents. All of them await review.
 
 ## 9. Exception Handling
 
@@ -358,7 +305,7 @@ COMP-001 can be considered implementation-ready when:
 
 The following items require detailed evaluation before implementation:
 
-- Review of the proposed model fields in section 8.1.
+- Review of the proposed fields and decisions in the model documents.
 - Risk level values (ADR-006).
 - Storage of attempt history and retry limits.
 - Interface method signatures.
