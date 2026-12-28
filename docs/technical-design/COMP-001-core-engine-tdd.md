@@ -8,7 +8,7 @@
 **Status:** Proposed  
 **Review Status:** Pending  
 **Architecture Reference:** System Architecture  
-**Related ADRs:** [ADR-001](../architecture/decisions/ADR-001-orchestrator-design.md), [ADR-002](../architecture/decisions/ADR-002-agent-communication-protocol.md), [ADR-003](../architecture/decisions/ADR-003-workflow-state-lifecycle.md)  
+**Related ADRs:** [ADR-001](../architecture/decisions/ADR-001-orchestrator-design.md), [ADR-002](../architecture/decisions/ADR-002-agent-communication-protocol.md), [ADR-003](../architecture/decisions/ADR-003-workflow-state-lifecycle.md), [ADR-006](../architecture/decisions/ADR-006-human-control-and-approval-model.md)  
 **Message Schema:** [agent-message.schema.json](../specifications/agent-message.schema.json)
 
 ---
@@ -207,11 +207,11 @@ Fields, types, defaults, validation rules, and open decisions are defined in one
 - [Approval](models/approval.md)
 - [Audit Event](models/events.md)
 
-Proposed decisions (TSK-DEC-001 and 002, AG-DEC-001 to 005, APR-DEC-001 to 003, RISK-DEC-001) are listed in the Task, Agent, and Approval documents. All of them await review.
+Proposed decisions (TSK-DEC-001 and 002, AG-DEC-001 to 005, APR-DEC-001 to 003, RISK-DEC-001) are listed in the Task, Agent, and Approval documents. All await formal review. Approval-policy dependencies are tracked in ADR-006, which remains Proposed until its role, risk, expiry, and identity decisions are approved.
 
 ### 8.4 Configuration
 
-Settings are read from `DEVORA_*` environment variables; `.env` files are not loaded. Only `model_api_key` is conditionally required (in production). Unknown `DEVORA_*` names, blank secrets, and out-of-range values are rejected. Errors never include values. All defaults and limits are **Proposed**.
+Settings are read from `DEVORA_*` environment variables; `.env` files are not loaded. Only `model_api_key` is conditionally required (in production). Unknown `DEVORA_*` names, blank secrets, and out-of-range values are rejected. Errors never include values. The listed defaults and bounds are the initial implementation baseline, not deployment capacity guarantees; deployments must review and override them to match their operational requirements.
 
 | Setting | Default | Rule |
 |---|---|---|
@@ -233,7 +233,7 @@ Settings are read from `DEVORA_*` environment variables; `.env` files are not lo
 - Enums are written as values, UTC datetimes with `Z`, nullable fields as `null`; optional wire fields are omitted.
 - Input with invalid JSON, duplicate keys, or non-finite numbers is rejected, and non-finite numbers are not written.
 - Only protocol version `0.1` is accepted; other versions raise `UnsupportedVersionError`.
-- Size limits are applied when the caller passes `max_bytes`.
+- UTF-8 text is required whether or not a size limit is configured; when supplied, `max_bytes` is enforced against UTF-8 encoded size.
 - Validation errors name the location and problem, never the input value.
 
 ### 8.6 Interfaces
