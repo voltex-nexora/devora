@@ -66,7 +66,11 @@ class ApprovalRecord(DevoraModel):
     """A request, its decision if any, and Orchestrator-assigned context."""
 
     request: ApprovalRequest
+    # Binding required by ADR-006 section 5, assigned by the Orchestrator.
+    workflow_id: NonEmptyStr
+    task_id: NonEmptyStr
     attempt_id: NonEmptyStr
+    created_at: UtcDatetime
     risk_level: RiskLevel
     decision: ApprovalDecision | None = None
 
@@ -80,6 +84,8 @@ class ApprovalRecord(DevoraModel):
     @model_validator(mode="after")
     def _decision_matches_request(self) -> Self:
         if self.decision is not None:
+            if self.decision.decision_timestamp < self.created_at:
+                raise ValueError("decision_timestamp is before the request was created")
             for field in ("approval_id", "operation", "target"):
                 if getattr(self.decision, field) != getattr(self.request, field):
                     raise ValueError(f"decision {field} does not match the request")

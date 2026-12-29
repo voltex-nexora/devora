@@ -102,6 +102,9 @@ class FakeUnit:
 
     async def add_workflow(self, workflow: Workflow) -> None: ...
 
+    async def list_unfinished_workflows(self) -> tuple[Workflow, ...]:
+        return ()
+
     async def update_workflow(self, workflow: Workflow, *, expected_version: int) -> None: ...
 
     async def get_task(self, task_id: str) -> Task:
@@ -127,6 +130,9 @@ class FakeUnit:
 
     async def get_approval(self, approval_id: str) -> ApprovalRecord:
         raise NotFoundError(approval_id)
+
+    async def list_approvals(self, workflow_id: str) -> tuple[ApprovalRecord, ...]:
+        return ()
 
     async def append_audit_event(self, event: AuditEvent) -> None: ...
 

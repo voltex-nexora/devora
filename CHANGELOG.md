@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Approval binding fields, recovery queries, ownership boundaries, and blank database path rejection.
 - Task model format rules for `task_type` and `resources`, and default sources in the model documents.
 - Stricter model checks: assignment for `VALIDATING` and `COMPLETED` tasks, `resume_state` values, and message direction.
 - Proposed decisions APR-DEC-003 (requester), AG-DEC-005 (agent version), and RISK-DEC-001 (risk levels).

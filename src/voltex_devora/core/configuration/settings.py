@@ -38,6 +38,14 @@ class Settings(BaseModel):
     max_payload_bytes: int = Field(default=1_000_000, ge=1024)
     model_api_key: SecretStr | None = None
 
+    # Path("") is ".", so a blank value must be rejected before conversion.
+    @field_validator("database_path", mode="before")
+    @classmethod
+    def _path_not_blank(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            raise ValueError("must not be blank")
+        return value
+
     @field_validator("model_api_key")
     @classmethod
     def _key_not_blank(cls, value: SecretStr | None) -> SecretStr | None:
