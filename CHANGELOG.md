@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Acceptance of ADR-001 to ADR-003, the COMP-001 design and model documents; approval policy decisions in ADR-006.
 - Approval binding fields, recovery queries, ownership boundaries, and blank database path rejection.
 - Task model format rules for `task_type` and `resources`, and default sources in the model documents.
 - Stricter model checks: assignment for `VALIDATING` and `COMPLETED` tasks, `resume_state` values, and message direction.

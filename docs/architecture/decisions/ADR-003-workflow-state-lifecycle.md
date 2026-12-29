@@ -4,9 +4,9 @@
 **Title:** Workflow State & Lifecycle Management  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.1-dev  
-**Status:** Proposed  
-**Review Status:** Pending  
+**Document Version:** 0.3.2-dev  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Decision Type:** Core Architecture  
 **Related Documents:** 
 - [docs/architecture/system-architecture.md](../system-architecture.md)
@@ -200,6 +200,7 @@ All values are configurable.
 ## 17. Human Approval
 
 - A protected operation never executes without valid approval.
+- When approval is needed before assignment, the Orchestrator creates the `attempt_id` before requesting approval and uses the same ID for the assignment.
 - Approval is bound to the operation, target, and attempt_id. Expiry duration and approver roles are defined by the approval policy in ADR-006.
 - While a response is pending, the attempt is held: the protected operation and any step depending on it must not run.
 - Rejection cancels the task. The workflow returns to `PLANNING`, where the Planner Agent proposes a replacement task (section 12). If there is no acceptable alternative, the workflow moves to `CANCELLED`.
@@ -211,7 +212,7 @@ All values are configurable.
 
 Workflow records, task records, attempt IDs, approvals, record versions, and processed message IDs are persisted before the resulting action is taken. After a restart, the Orchestrator reloads them and verifies in-progress attempts before retrying.
 
-**Proposed mechanism: Transactional Outbox.** Without it, a crash just after a task becomes `ASSIGNED` leaves it unknown whether the assignment was sent.
+**Mechanism: Transactional Outbox.** Without it, a crash just after a task becomes `ASSIGNED` leaves it unknown whether the assignment was sent.
 
 1. The task state change and the outgoing message are written in one transaction, the message into an outbox.
 2. A dispatcher sends pending outbox messages and marks them as dispatched.
@@ -242,6 +243,8 @@ Under the default policy:
 2. The workflow moves to `WAITING` when no other task can progress.
 3. The human chooses to **replace** the task (workflow returns to `PLANNING`; see section 12) or to **fail** the workflow.
 4. If no decision arrives within a configurable time, the workflow becomes `FAILED`.
+
+If the decision time runs out while the workflow is `PAUSED`, it takes effect after resume: the workflow goes to `WAITING` and then to `FAILED`.
 
 A workflow cannot become `COMPLETED` while an escalation on a required task is unresolved.
 
@@ -295,8 +298,10 @@ The ADR is ready for acceptance when the states and transitions are reviewed, it
 
 ## 24. Decision Status & References
 
-**Status:** Proposed  
-**Review Status:** Pending  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Implementation Status:** Partially started (state names and record models in COMP-001; transitions and persistence are not built)
 
 References: System Architecture, ADR-001, ADR-002, ADR-005 (planned), [ADR-006](ADR-006-human-control-and-approval-model.md) (Proposed).
+
+Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.

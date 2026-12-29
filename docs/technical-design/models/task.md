@@ -1,7 +1,7 @@
 # COMP-001 Model: Task
 
-**Status:** Proposed  
-**Review Status:** Pending  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Code:** `src/voltex_devora/core/models/task.py`  
 **Parent:** [COMP-001 Technical Design](../COMP-001-core-engine-tdd.md)
 
@@ -9,7 +9,7 @@ A unit of work assigned to one agent.
 
 All models reject unknown fields, do not coerce types, and do not allow field reassignment. Use `evolve` to make a validated copy. Immutability is shallow: the contents of the `context` dictionary can still be changed in place, so callers must not do that.
 
-`Field source` names the document that defines the field. `Default source` names the document that defines the default value. **Proposed** means no ADR defines it yet. `-` means the field is required and has no default.
+`Field source` names the document that defines the field. `Default source` names the document that defines the default value. **This document** means no ADR defines it, so this model document does. `-` means the field is required and has no default.
 
 ## Fields
 
@@ -22,19 +22,19 @@ All models reject unknown fields, do not coerce types, and do not allow field re
 | description | str | Yes | none | ADR-001 section 7 | - |
 | context | dict of str to JsonValue | Yes | none | ADR-002 section 7.1 | - |
 | constraints | tuple of str | Yes | none | ADR-002 section 7.1 | - |
-| task_type | str | Yes | none | **Proposed** (ADR-001 section 6.2 names supported task types) | - |
+| task_type | str | Yes | none | **This document** (ADR-001 section 6.2 names supported task types) | - |
 | expected_output | ExpectedOutput | Yes | none | ADR-001 section 7 | - |
-| status | TaskState | No | CREATED | ADR-001 section 7; values in ADR-003 section 6 | **Proposed** |
-| assigned_agent | str or None | No | None | ADR-001 section 7 | **Proposed** |
-| dependencies | tuple of str | No | () | ADR-001 section 7 | **Proposed** |
-| resources | tuple of str | No | () | **Proposed** (supports ADR-003 section 13) | **Proposed** |
-| priority | Priority | No | normal | ADR-001 section 7; values in ADR-002 section 7.10 | **Proposed** |
-| attempt_id | str or None | No | None | ADR-001 section 7 | **Proposed** |
-| retry_count | int | No | 0 | ADR-001 section 7 | **Proposed** |
-| optional | bool | No | False | ADR-001 section 7 | **Proposed** |
+| status | TaskState | No | CREATED | ADR-001 section 7; values in ADR-003 section 6 | **This document** |
+| assigned_agent | str or None | No | None | ADR-001 section 7 | **This document** |
+| dependencies | tuple of str | No | () | ADR-001 section 7 | **This document** |
+| resources | tuple of str | No | () | **This document** (supports ADR-003 section 13) | **This document** |
+| priority | Priority | No | normal | ADR-001 section 7; values in ADR-002 section 7.10 | **This document** |
+| attempt_id | str or None | No | None | ADR-001 section 7 | **This document** |
+| retry_count | int | No | 0 | ADR-001 section 7 | **This document** |
+| optional | bool | No | False | ADR-001 section 7 | **This document** |
 | failure_policy | FailurePolicy | No | fail_workflow | ADR-001 section 7 | ADR-001 section 7, ADR-003 section 20 |
-| replaced_by | str or None | No | None | ADR-001 section 7, ADR-003 section 12 | **Proposed** |
-| version | int | No | 1 | ADR-003 sections 10 and 19 | **Proposed** |
+| replaced_by | str or None | No | None | ADR-001 section 7, ADR-003 section 12 | **This document** |
+| version | int | No | 1 | ADR-003 sections 10 and 19 | **This document** |
 
 ### ExpectedOutput
 
@@ -56,10 +56,10 @@ All models reject unknown fields, do not coerce types, and do not allow field re
 - `ASSIGNED`, `ACCEPTED`, `RUNNING`, `VALIDATING`, and `COMPLETED` require `assigned_agent` and `attempt_id`.
 - `replaced_by` is allowed only on `FAILED` or `CANCELLED` tasks and differs from `task_id`.
 
-## Proposed Decisions
+## Accepted Decisions
 
 - Fields `task_type` and `resources`.
-- Every default marked **Proposed** in the table above.
+- Every default marked **This document** in the table above.
 
 **TSK-DEC-001: `task_type` format**
 

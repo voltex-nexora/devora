@@ -1,13 +1,13 @@
 # COMP-001 Model: Audit Event
 
-**Status:** Proposed  
-**Review Status:** Pending  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Code:** `src/voltex_devora/core/models/events.py`  
 **Parent:** [COMP-001 Technical Design](../COMP-001-core-engine-tdd.md)
 
 A record of an accepted or rejected state transition request.
 
-All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. `Field source` names the document that defines the field. `Default source` names the document that defines the default value. **Proposed** means no ADR defines it yet. `-` means the field is required and has no default.
+All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. `Field source` names the document that defines the field. `Default source` names the document that defines the default value. **This document** means no ADR defines it, so this model document does. `-` means the field is required and has no default.
 
 ## Fields
 
@@ -20,8 +20,8 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 | actor | str | Yes | none | ADR-003 section 21 | - |
 | timestamp | UTC datetime | Yes | none | ADR-003 section 21 | - |
 | reason | str | Yes | none | ADR-003 section 21 | - |
-| accepted | bool | Yes | none | **Proposed** | - |
-| entity | one of: workflow | Yes | none | **Proposed** | - |
+| accepted | bool | Yes | none | **This document** | - |
+| entity | one of: workflow | Yes | none | **This document** | - |
 | previous_state | WorkflowState | Yes | none | ADR-003 section 21 | - |
 | requested_state | WorkflowState | Yes | none | ADR-003 section 21 | - |
 
@@ -34,10 +34,10 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 | actor | str | Yes | none | ADR-003 section 21 | - |
 | timestamp | UTC datetime | Yes | none | ADR-003 section 21 | - |
 | reason | str | Yes | none | ADR-003 section 21 | - |
-| accepted | bool | Yes | none | **Proposed** | - |
-| entity | one of: task | Yes | none | **Proposed** | - |
+| accepted | bool | Yes | none | **This document** | - |
+| entity | one of: task | Yes | none | **This document** | - |
 | task_id | str | Yes | none | ADR-003 section 21 | - |
-| attempt_id | str or None | No | None | ADR-003 section 21 | **Proposed** |
+| attempt_id | str or None | No | None | ADR-003 section 21 | **This document** |
 | previous_state | TaskState | Yes | none | ADR-003 section 21 | - |
 | requested_state | TaskState | Yes | none | ADR-003 section 21 | - |
 
@@ -50,7 +50,7 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 - Transition validity is not checked here (COMP-005).
 - Producers must not put secrets in text fields; the model cannot detect them.
 
-## Proposed Decisions
+## Accepted Decisions
 
 - Fields `entity` and `accepted`.
 - `attempt_id` is null only for task transitions that happen before an execution attempt exists; after an attempt is created, the active attempt ID is required.

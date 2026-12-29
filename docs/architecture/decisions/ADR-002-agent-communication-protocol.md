@@ -4,10 +4,10 @@
 **Title:** Agent Communication Protocol  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.4-dev  
+**Document Version:** 0.3.5-dev  
 **Protocol Version:** 0.1  
-**Status:** Proposed  
-**Review Status:** Pending  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Decision Type:** Core Architecture  
 **Related Documents:**
 - `docs/architecture/system-architecture.md`
@@ -918,12 +918,12 @@ Implementation acceptance additionally requires passing the corresponding automa
 | Envelope and payload schemas | Ready | Formal JSON Schema available |
 | Routing and identity checks (in-process) | Ready | Sections 8.1 and 14 |
 | Duplicate detection and ordering | Partially ready | Timeout and retention values to be set in configuration; storage technology not chosen |
-| Task state transitions | Defined, pending review | ADR-003 is Proposed |
-| Approval authorization policy | Blocked | Depends on ADR-006 |
-| Programming language | Proposed | Python, see the COMP-001 technical design |
+| Task state transitions | Defined | ADR-003 is Accepted |
+| Approval authorization policy | Decided, not yet accepted | ADR-006 needs integration tests |
+| Programming language | Decided | Python, see the COMP-001 technical design |
 | Code and automated tests | Partially started | Message models and schema tests exist (COMP-001); the Communication Layer is not built |
 
-The message model part of Phase 1 is implemented in COMP-001. Phase 2 has not started. State-changing behavior must wait for ADR-003 to be accepted, and approval behavior for ADR-006.
+The message model part of Phase 1 is implemented in COMP-001. Phase 2 has not started. State-changing behavior follows ADR-003. Protected operations stay denied until the ADR-006 approval flow is built and tested.
 
 ## 22. Dependencies and Related Decisions
 
@@ -931,7 +931,7 @@ This ADR depends on:
 
 - ADR-001 — Orchestrator Design.
 - System Architecture — Communication Layer and Agent Registry definitions.
-- [ADR-003 — Workflow State and Lifecycle Management](ADR-003-workflow-state-lifecycle.md) (Proposed).
+- [ADR-003 — Workflow State and Lifecycle Management](ADR-003-workflow-state-lifecycle.md) (Accepted).
 
 Related future decisions:
 
@@ -941,13 +941,11 @@ Changes to the message protocol must be reviewed against these related architect
 
 ## 23. Decision Status and Review
 
-**Decision Status:** Proposed  
-**Review Status:** Pending  
+**Decision Status:** Accepted  
+**Review Status:** Approved  
 **Implementation Status:** Partially started (message contracts only)
 
-This ADR documents the proposed communication architecture.
-
-It must not be treated as an accepted implementation specification until formal architectural review is completed.
+Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.
 
 Any significant changes to the protocol must be documented through an updated ADR revision.
 
@@ -956,10 +954,10 @@ Any significant changes to the protocol must be documented through an updated AD
 | Property | Value |
 |---|---|
 | ADR ID | VD-ADR-002 |
-| Document Version | 0.3.4-dev |
+| Document Version | 0.3.5-dev |
 | Protocol Version | 0.1 |
-| Status | Proposed |
-| Review Status | Pending |
+| Status | Accepted |
+| Review Status | Approved |
 | Owner | VOLTEX NEXORA |
 | Project | VOLTEX DEVORA |
 | Last Updated | 2026-12-29 |

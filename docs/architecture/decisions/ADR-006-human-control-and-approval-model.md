@@ -72,21 +72,28 @@ The intended lifecycle is:
 6. Rejection, expiry, cancellation, attempt replacement, or binding mismatch prevents execution.
 7. A retry or replacement attempt requires a new approval.
 
-## 7. Policy Decisions Requiring Formal Review
+## 7. Policy Decisions
 
-The following values must be decided by the project owner/security review; this ADR deliberately does not invent them:
+Agreed by the project owner on 2026-12-29 for the first version, which has a single owner. This ADR stays Proposed until section 8 is met.
 
-- approver roles and role-to-operation permissions;
-- separation-of-duties requirements and whether dual approval is required;
-- protected-operation taxonomy and risk levels;
-- approval expiry durations and maximum request lifetime;
-- emergency/break-glass process, if any;
-- revocation rules after approval but before execution;
-- identity provider and authentication assurance requirements;
-- retention and privacy requirements for decision records;
-- behavior when the approval service is unavailable.
+| Topic | Decision |
+|---|---|
+| Approver | Only the project owner |
+| Separation of duties | A single approval; no dual approval yet |
+| Protected operations | At least: file deletion, push to `main`, deployment, secret access, dependency installation, destructive repository changes, sensitive configuration changes, and external operations with significant consequences (ADR-001 section 10) |
+| Risk levels | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. Every protected operation needs approval, whatever its level |
+| Approval expiry | 1 hour after the decision |
+| Revocation | Allowed until execution starts |
+| Emergency bypass | None |
+| Approval service unavailable | Deny |
+| Identity | A locally authenticated user |
+| Retention of decision records | 90 days |
 
-Until these decisions are approved, the safe behavior is to deny protected operations.
+Still open, to be settled in the COMP-009 design:
+
+- The authentication method for the local user.
+- How a revocation is recorded; the COMP-001 approval models have no revocation field yet.
+- Which risk level each protected operation gets.
 
 ## 8. Acceptance Criteria
 

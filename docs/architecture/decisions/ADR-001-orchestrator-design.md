@@ -5,8 +5,8 @@
 **Title:** Orchestrator Design  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.2-dev  
-**Status:** Proposed  
+**Document Version:** 0.3.3-dev  
+**Status:** Accepted  
 **Decision Type:** Core Architecture  
 **Related Document:** `docs/architecture/system-architecture.md`
 
@@ -450,22 +450,18 @@ Implementation completion is not implied by acceptance of this ADR.
 1. `docs/architecture/system-architecture.md`
 2. [ADR-002: Agent Communication Protocol](ADR-002-agent-communication-protocol.md)
 3. [ADR-003: Workflow State & Lifecycle Management](ADR-003-workflow-state-lifecycle.md)
-4. ADR-005: Execution Isolation Strategy
-5. ADR-006: Human Approval and Permission Model
-
-ADR-005 and ADR-006 are planned and will be linked when created.
+4. ADR-005: Execution Isolation Strategy (planned)
+5. [ADR-006: Human Control & Approval Model](ADR-006-human-control-and-approval-model.md) (Proposed)
 
 ## 20. Document Status
 
 **ADR ID:** VD-ADR-001  
-**Version:** 0.3.2-dev  
-**Status:** Proposed  
-**Review Status:** Pending  
+**Version:** 0.3.3-dev  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Implementation Status:** Not Started
 
-This document represents the proposed Orchestrator design for VOLTEX DEVORA.
-
-It must undergo technical review before being marked Accepted.
+Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.
 
 Implementation must follow the approved architectural decisions and their corresponding specifications.
 

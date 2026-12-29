@@ -1,13 +1,13 @@
 # COMP-001 Model: Approval
 
-**Status:** Proposed  
-**Review Status:** Pending  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Code:** `src/voltex_devora/core/models/approval.py`  
 **Parent:** [COMP-001 Technical Design](../COMP-001-core-engine-tdd.md)
 
 An approval request, the human decision, and the Orchestrator record.
 
-All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. `Field source` names the document that defines the field. `Default source` names the document that defines the default value. **Proposed** means no ADR defines it yet. `-` means the field is required and has no default.
+All models reject unknown fields, do not coerce types, and are immutable. Use `evolve` to make a validated copy. `Field source` names the document that defines the field. `Default source` names the document that defines the default value. **This document** means no ADR defines it, so this model document does. `-` means the field is required and has no default.
 
 ## Fields
 
@@ -38,13 +38,13 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 
 | Field | Type | Required | Default | Field source | Default source |
 |---|---|---|---|---|---|
-| request | ApprovalRequest | Yes | none | **Proposed** | - |
+| request | ApprovalRequest | Yes | none | **This document** | - |
 | workflow_id | str | Yes | none | ADR-006 section 5 | - |
 | task_id | str | Yes | none | ADR-006 section 5 | - |
 | attempt_id | str | Yes | none | ADR-002 section 7.8 | - |
 | created_at | UTC datetime | Yes | none | ADR-006 section 5 | - |
 | risk_level | RiskLevel | Yes | none | ADR-002 section 7.7 | - |
-| decision | ApprovalDecision or None | No | None | **Proposed** | **Proposed** (no decision yet) |
+| decision | ApprovalDecision or None | No | None | **This document** | **This document** (no decision yet) |
 
 ## Validation Rules
 
@@ -58,7 +58,7 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 - In a record, `decision_timestamp` is not before `created_at`.
 - The expiry time is `decision.expires_at`. A pending request has none; its timeout comes from `approval_timeout_seconds`.
 
-## Proposed Decisions
+## Accepted Decisions
 
 - APR-DEC-001: only human approver IDs (`USER-...`).
 - APR-DEC-002: `expires_at` after `decision_timestamp`.
@@ -99,6 +99,5 @@ The Orchestrator assigns the level. An agent must not set or lower it (ADR-002 s
 
 ## Pending Decisions
 
-- Final approval of APR-DEC-003 and RISK-DEC-001 after checking them against ADR-006, which is not written yet.
-- Approver roles and expiry duration (ADR-006).
+- Recording a revocation (ADR-006, COMP-009).
 - Authenticating the approver and checking expiry at execution time (COMP-009).

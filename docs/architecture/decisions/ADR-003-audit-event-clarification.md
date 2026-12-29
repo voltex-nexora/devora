@@ -1,7 +1,7 @@
 # ADR-003 Audit Event Clarification
 
 **Related decision:** [ADR-003 — Workflow State & Lifecycle Management](ADR-003-workflow-state-lifecycle.md)  
-**Status:** Proposed clarification for architectural review
+**Status:** Accepted
 
 ADR-003 section 21 uses a compact generic list of audit fields. Read together with the discriminated event contract in COMP-001, the fields are scoped by event entity:
 
@@ -16,4 +16,4 @@ All event types also include `trigger`, `actor`, `timestamp`, `reason`, and `acc
 
 This clarification aligns the generic audit statement with the two concrete event variants; it does not authorize COMP-001 to validate transition legality. That remains COMP-005's responsibility.
 
-**Review required:** incorporate this scoped wording into ADR-003 section 21 during the next full ADR revision and approve it with ADR-003. Until then, ADR-003 remains Proposed/Pending.
+This wording is part of ADR-003 section 21. Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.

@@ -1,7 +1,7 @@
 # COMP-001 Audit Remediation Record
 
 **Component:** COMP-001 Core Engine  
-**Status:** Remediation in progress  
+**Status:** Completed  
 **Branch:** `fix/comp-001-audit-remediation`  
 **Baseline:** `main` after COMP-001 implementation merge
 
@@ -19,16 +19,8 @@ This record tracks the final consistency review. It does not mark proposed archi
 | ADR consistency | ADR-002/003 reference ADR-006, but the approval policy document was missing. | Add ADR-006 as a Proposed policy framework. It explicitly blocks protected operations until roles, risk categories, expiry, revocation, and identity requirements are formally approved. |
 | TDD acceptance | Automated checks cover implementation mechanics, not architectural approval. | Keep implementation readiness separate from architecture sign-off. Do not change ADR/TDD status to Accepted until owners review and approve open decisions. |
 
-## Remaining sign-off items
+## Sign-off
 
-- Review each model's documented validation rules against its Pydantic validators and targeted behavior tests; the automated field/type/default parity check is implemented in PR #5.
-- Obtain architectural approval for the ADR-003 audit-event clarification and ADR-003 itself.
-- Review and approve ADR-001, ADR-002, ADR-003, ADR-006 and all model decision lists.
-- Confirm configuration defaults against deployment requirements.
-- Run the complete CI matrix and review any failures before opening the PR as ready for review.
-- Close superseded PR #2 only after the new remediation PR contains its unique required changes and the supersession is documented.
-- Close Issue #1 only after the acceptance and review items above are complete.
+Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.
 
-## Safety boundary
-
-No changes in this remediation branch are to be merged automatically. A passing CI run demonstrates tested implementation behavior; it does not constitute architecture approval or production deployment approval.
+ADR-001, ADR-002, ADR-003, the TDD, and the six model documents are Accepted. ADR-006 remains Proposed until COMP-002, COMP-006, and COMP-009 integration tests exist. Configuration defaults are confirmed as the initial baseline, not as production capacity guarantees.

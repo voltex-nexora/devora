@@ -1,13 +1,13 @@
 # COMP-001 Model: Message
 
-**Status:** Proposed  
-**Review Status:** Pending  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Code:** `src/voltex_devora/core/models/message.py`  
 **Parent:** [COMP-001 Technical Design](../COMP-001-core-engine-tdd.md)
 
 The envelope and payloads exchanged through the Communication Layer. The [JSON Schema](../../specifications/agent-message.schema.json) and ADR-002 are authoritative.
 
-All models reject unknown fields, do not coerce types, and do not allow field reassignment. Use `evolve` to make a validated copy. Immutability is shallow: the contents of the `context` and `validation_info` dictionaries can still be changed in place, so callers must not do that. The `Source` column names where a field comes from; **Proposed** means no ADR defines it yet. A default of `None` means the field is optional in the schema and is omitted when unused.
+All models reject unknown fields, do not coerce types, and do not allow field reassignment. Use `evolve` to make a validated copy. Immutability is shallow: the contents of the `context` and `validation_info` dictionaries can still be changed in place, so callers must not do that. The `Source` column names where a field comes from; **This document** means no ADR defines it, so this model document does. A default of `None` means the field is optional in the schema and is omitted when unused.
 
 ## Fields
 
@@ -249,7 +249,7 @@ All models reject unknown fields, do not coerce types, and do not allow field re
 - `decision_by` must be a human approver ID (stricter than the schema).
 - In `approval_request`, `requested_by` is `ORCHESTRATOR` or an agent ID and need not equal `sender` (APR-DEC-003, stricter than the schema).
 
-## Proposed Decisions
+## Accepted Decisions
 
 - The rules marked stricter than the schema are enforced by the models only.
 

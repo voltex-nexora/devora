@@ -5,8 +5,8 @@
 **Organization:** VOLTEX NEXORA  
 **Project:** VOLTEX DEVORA  
 **Version:** 0.1.0-dev  
-**Status:** Proposed  
-**Review Status:** Pending  
+**Status:** Accepted  
+**Review Status:** Approved  
 **Architecture Reference:** System Architecture  
 **Related ADRs:** [ADR-001](../architecture/decisions/ADR-001-orchestrator-design.md), [ADR-002](../architecture/decisions/ADR-002-agent-communication-protocol.md), [ADR-003](../architecture/decisions/ADR-003-workflow-state-lifecycle.md), [ADR-006](../architecture/decisions/ADR-006-human-control-and-approval-model.md)  
 **Message Schema:** [agent-message.schema.json](../specifications/agent-message.schema.json)
@@ -166,7 +166,7 @@ The Core Engine may define interfaces and data models required by these componen
 
 ### 6.1 Ownership Boundaries and Integration Requirements
 
-COMP-001 defines what data must look like. The components below own what happens to it. Their requirements are **Proposed** and none of them is implemented yet.
+COMP-001 defines what data must look like. The components below own what happens to it. Their requirements are accepted and none of them is implemented yet.
 
 | Component | Integration requirement |
 |---|---|
@@ -219,7 +219,7 @@ Fields, types, defaults, validation rules, and open decisions are defined in one
 - [Approval](models/approval.md)
 - [Audit Event](models/events.md)
 
-Proposed decisions (TSK-DEC-001 and 002, AG-DEC-001 to 005, APR-DEC-001 to 003, RISK-DEC-001) are listed in the Task, Agent, and Approval documents. All await formal review. Approval-policy dependencies are tracked in ADR-006, which remains Proposed until its role, risk, expiry, and identity decisions are approved.
+Decisions TSK-DEC-001 and 002, AG-DEC-001 to 005, APR-DEC-001 to 003, and RISK-DEC-001 are accepted and listed in the Task, Agent, and Approval documents. ADR-006 records the approval policy and remains Proposed until its integration tests exist.
 
 ### 8.4 Configuration
 
@@ -257,7 +257,7 @@ Settings are read from `DEVORA_*` environment variables; `.env` files are not lo
 | Orchestrator | COMP-002 Orchestrator | User-facing callers |
 | Storage, UnitOfWork | Persistence used by COMP-005 | COMP-002, COMP-005 |
 
-Method signatures are in `src/voltex_devora/core/interfaces/` and are **Proposed**. Shared errors: `NotFoundError`, `DuplicateRecordError`, `ConcurrencyConflictError`. State transition errors belong to COMP-005.
+Method signatures are in `src/voltex_devora/core/interfaces/`. Shared errors: `NotFoundError`, `DuplicateRecordError`, `ConcurrencyConflictError`. State transition errors belong to COMP-005.
 
 For restart recovery (ADR-003 section 18), `UnitOfWork` lists unfinished workflows, and the tasks and approvals of a workflow.
 
@@ -362,20 +362,20 @@ COMP-001 can be considered implementation-ready when:
 
 ## 15. Open Design Decisions
 
-The following items require detailed evaluation before implementation:
+The following items do not block COMP-001 and are settled with the components that need them:
 
-- Review of the proposed fields and decisions in the model documents.
-- Review of RISK-DEC-001 (risk levels) against ADR-006.
-- Storage of attempt history and retry limits.
-- Review of the interface method signatures and configuration defaults.
-- Serialization compatibility and versioning policy.
+- Storage of attempt history and retry limits (COMP-005).
+- Serialization compatibility and versioning policy beyond protocol 0.1.
 - Locking exact dependency versions.
 - Public API and package export policy.
+- The open items in ADR-006 (COMP-009).
 
 ## 16. Status
 
-**Current Status:** Proposed  
-**Review Status:** Pending  
-**Implementation Status:** Implemented, pending review
+**Current Status:** Accepted  
+**Review Status:** Approved  
+**Implementation Status:** Implemented
 
-This document defines the proposed technical design for COMP-001. Implementation must begin only after the shared contracts and their dependencies have been reviewed and approved.
+Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.
+
+Interface signatures and configuration defaults may change through review as the components that use them are built.
