@@ -115,6 +115,9 @@ class FakeUnit:
     async def list_tasks(self, workflow_id: str) -> tuple[Task, ...]:
         return tuple(t for t in self.tasks.values() if t.workflow_id == workflow_id)
 
+    async def task_history(self, task_id: str) -> tuple[Task, ...]:
+        return ()
+
     async def add_task(self, task: Task) -> None:
         if task.task_id in self.tasks:
             raise DuplicateRecordError(task.task_id)

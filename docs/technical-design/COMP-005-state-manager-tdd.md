@@ -3,7 +3,7 @@
 **Document ID:** VD-TDD-COMP-005  
 **Status:** Proposed  
 **Review Status:** Pending  
-**Implementation Status:** Not Started  
+**Implementation Status:** Implemented, pending review  
 **Depends on:** [ADR-003](../architecture/decisions/ADR-003-workflow-state-lifecycle.md), [COMP-001](COMP-001-core-engine-tdd.md)
 
 ## 1. Purpose
@@ -41,7 +41,9 @@ COMP-005 depends on COMP-001 only. No new runtime dependency is needed: SQLite c
 | `transition_workflow` | New workflow record, or an error |
 | `transition_task` | New task record, or an error |
 | `replace_task` | Records `replaced_by` and moves dependents to the new task |
-| `record_approval_request`, `record_approval_decision` | Stored approval record |
+| `record_approval_decision` | Stored decision for a pending request |
+
+An approval request is saved by the transition into `WAITING_APPROVAL`, in the same transaction.
 
 Every transition request carries `expected_version`, `trigger`, `actor`, and `reason`. Outgoing messages can be passed in so they are saved in the same transaction.
 
@@ -64,7 +66,9 @@ A rejected request changes no record, but its audit event (`accepted = false`) m
 |---|---|
 | Task to `READY` from `CREATED` or `BLOCKED` | Every dependency is `COMPLETED` |
 | Task to `ASSIGNED` | Workflow is `RUNNING`, agent and a new or approved `attempt_id` are set |
-| Task leaving `WAITING_APPROVAL` for `ASSIGNED` or `RUNNING` | An approved, unexpired record matches workflow, task, attempt, operation, and target |
+| Task to `WAITING_APPROVAL` | A pending request for this task and attempt; the operation was not already rejected for this task or the ones it replaces |
+| Task leaving `WAITING_APPROVAL` for `ASSIGNED` or `RUNNING` | No request of the attempt is pending; the newest one is named, approved, and unexpired |
+| Target after `WAITING_APPROVAL` | `ASSIGNED` if it came from `READY`, `RUNNING` if it came from `RUNNING` |
 | Task to `RETRY_PENDING` | `retry_count` is below `max_retries`; it is then increased by 1 |
 | Task events from an agent | The `attempt_id` is the active one |
 | Workflow to `PAUSED` | `resume_state` is set to the current state |
@@ -112,11 +116,19 @@ After a restart, COMP-002 uses `list_unfinished_workflows`, `list_tasks`, `list_
 - Restart from a database file returns the same records and unsent messages.
 - A processed `message_id` stays known after restart.
 
-## 11. Open Decisions
+## 11. Decisions
 
-| ID | Question | Recommendation |
-|---|---|---|
-| SM-DEC-001 | Where is attempt history kept? | In `record_history`; no separate table |
-| SM-DEC-002 | When does `retry_count` increase? | On entering `RETRY_PENDING` |
-| SM-DEC-003 | How long are history and processed IDs kept? | For the life of the workflow plus 90 days |
-| SM-DEC-004 | Does `UnitOfWork` need methods for history and audit reads? | Add them when COMP-010 needs them |
+Agreed by the project owner on 2026-12-29.
+
+| ID | Decision |
+|---|---|
+| SM-DEC-001 | Attempt history is kept in `record_history`; there is no separate table |
+| SM-DEC-002 | `retry_count` increases on entering `RETRY_PENDING` |
+| SM-DEC-003 | History and processed IDs are kept for the life of the workflow plus 90 days |
+| SM-DEC-004 | Audit reads join `UnitOfWork` when COMP-010 needs them. `task_history` was added now, because the attempt and approval guards need it |
+
+## 12. Not Yet Covered
+
+- Deleting data older than the SM-DEC-003 period.
+- Cancelling or failing dependents of a failed task: COMP-002 decides when, using `transition_task`.
+- Deciding whether an operation needs approval (COMP-002 and COMP-009).

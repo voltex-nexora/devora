@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+
+- COMP-005 State Manager: transition rules, guards, audit events, and SQLite storage with an outbox.
 - Acceptance of ADR-001 to ADR-003, the COMP-001 design and model documents; approval policy decisions in ADR-006.
 - Approval binding fields, recovery queries, ownership boundaries, and blank database path rejection.
 - Task model format rules for `task_type` and `resources`, and default sources in the model documents.

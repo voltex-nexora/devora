@@ -259,7 +259,7 @@ Settings are read from `DEVORA_*` environment variables; `.env` files are not lo
 
 Method signatures are in `src/voltex_devora/core/interfaces/`. Shared errors: `NotFoundError`, `DuplicateRecordError`, `ConcurrencyConflictError`. State transition errors belong to COMP-005.
 
-For restart recovery (ADR-003 section 18), `UnitOfWork` lists unfinished workflows, and the tasks and approvals of a workflow.
+For restart recovery (ADR-003 section 18), `UnitOfWork` lists unfinished workflows, and the tasks and approvals of a workflow. It also returns the stored versions of a task.
 
 ### 8.7 Continuous Integration
 
