@@ -35,7 +35,10 @@ def decision(**changes: Any) -> ApprovalDecision:
 def record(**changes: Any) -> ApprovalRecord:
     data: dict[str, Any] = {
         "request": request(),
+        "workflow_id": "WF-1",
+        "task_id": "TASK-1",
         "attempt_id": "ATT-1",
+        "created_at": NOW,
         "risk_level": RiskLevel.HIGH,
     }
     return ApprovalRecord(**{**data, **changes})
@@ -77,7 +80,9 @@ def test_decision_must_match_request(changes: dict[str, Any]) -> None:
         record(decision=decision(**changes))
 
 
-@pytest.mark.parametrize("field", ["attempt_id", "risk_level"])
+@pytest.mark.parametrize(
+    "field", ["workflow_id", "task_id", "attempt_id", "created_at", "risk_level"]
+)
 def test_record_requires_orchestrator_fields(field: str) -> None:
     with pytest.raises(ValidationError):
         record(**{field: ""})
@@ -119,3 +124,9 @@ def test_evolve_preserves_the_original_requester() -> None:
         original.evolve(requested_by="AG-05")
     with pytest.raises(ValueError, match="requested_by cannot be changed"):
         record().evolve(request=ApprovalRequest(**{**dict(original), "requested_by": "AG-05"}))
+
+
+def test_decision_cannot_predate_the_request() -> None:
+    assert record(decision=decision(decision_timestamp=NOW)).decision is not None
+    with pytest.raises(ValidationError, match="before the request was created"):
+        record(created_at=NOW + timedelta(seconds=1), decision=decision())

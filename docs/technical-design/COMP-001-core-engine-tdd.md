@@ -164,6 +164,18 @@ The following responsibilities belong outside COMP-001:
 
 The Core Engine may define interfaces and data models required by these components.
 
+### 6.1 Ownership Boundaries and Integration Requirements
+
+COMP-001 defines what data must look like. The components below own what happens to it. Their requirements are **Proposed** and none of them is implemented yet.
+
+| Component | Integration requirement |
+|---|---|
+| COMP-005 State Manager | Keep stored records intact, including the original `requested_by`; reject unauthorized changes; keep version history; enforce state transitions |
+| COMP-006 Communication Layer | Verify that the sender is genuine; reject an agent's approval request whose `requested_by` is not its own ID |
+| COMP-009 Human Control Interface | Authenticate the human approver; check expiry and that the approval matches the operation, target, and attempt before execution |
+
+COMP-001 validates only the format of identities. A valid `requested_by` or `decision_by` is not proof of identity.
+
 ## 7. State Contract
 
 The state names in `models/states.py` must match ADR-003 exactly.
@@ -247,6 +259,8 @@ Settings are read from `DEVORA_*` environment variables; `.env` files are not lo
 
 Method signatures are in `src/voltex_devora/core/interfaces/` and are **Proposed**. Shared errors: `NotFoundError`, `DuplicateRecordError`, `ConcurrencyConflictError`. State transition errors belong to COMP-005.
 
+For restart recovery (ADR-003 section 18), `UnitOfWork` lists unfinished workflows, and the tasks and approvals of a workflow.
+
 ### 8.7 Continuous Integration
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: Ruff lint and format checks, strict mypy, JSON Schema validation, and pytest on Python 3.12 and 3.13, then a package build and installed-wheel check.
@@ -317,7 +331,9 @@ Development dependencies:
 
 - pytest
 - mypy
-- jsonschema (schema conformance tests)
+- jsonschema and types-jsonschema (schema conformance tests)
+- ruff
+- check-jsonschema
 
 Exact versions and additional development tools will be defined in the root `pyproject.toml` after compatibility evaluation.
 

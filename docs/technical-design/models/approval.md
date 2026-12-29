@@ -39,7 +39,10 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 | Field | Type | Required | Default | Field source | Default source |
 |---|---|---|---|---|---|
 | request | ApprovalRequest | Yes | none | **Proposed** | - |
+| workflow_id | str | Yes | none | ADR-006 section 5 | - |
+| task_id | str | Yes | none | ADR-006 section 5 | - |
 | attempt_id | str | Yes | none | ADR-002 section 7.8 | - |
+| created_at | UTC datetime | Yes | none | ADR-006 section 5 | - |
 | risk_level | RiskLevel | Yes | none | ADR-002 section 7.7 | - |
 | decision | ApprovalDecision or None | No | None | **Proposed** | **Proposed** (no decision yet) |
 
@@ -52,6 +55,8 @@ All models reject unknown fields, do not coerce types, and are immutable. Use `e
 - Timestamps are timezone-aware UTC and `expires_at` is after `decision_timestamp`.
 - `reason` is omitted when unused, never null.
 - In a record, the decision's `approval_id`, `operation`, and `target` match the request.
+- In a record, `decision_timestamp` is not before `created_at`.
+- The expiry time is `decision.expires_at`. A pending request has none; its timeout comes from `approval_timeout_seconds`.
 
 ## Proposed Decisions
 

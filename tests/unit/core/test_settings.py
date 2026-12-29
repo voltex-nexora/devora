@@ -75,3 +75,10 @@ def test_explicit_environment_mapping_is_case_insensitive() -> None:
 def test_duplicate_case_insensitive_environment_names_are_rejected() -> None:
     with pytest.raises(ConfigurationError, match="duplicate settings"):
         load_settings({"DEVORA_MAX_RETRIES": "2", "devora_max_retries": "3"})
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_blank_database_path_is_rejected(value: str) -> None:
+    with pytest.raises(ConfigurationError) as error:
+        load_settings({"DEVORA_DATABASE_PATH": value})
+    assert "database_path" in error.value.details

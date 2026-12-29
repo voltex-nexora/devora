@@ -4,7 +4,7 @@
 **Title:** Workflow State & Lifecycle Management  
 **Project:** VOLTEX DEVORA  
 **Organization:** VOLTEX NEXORA  
-**Document Version:** 0.3.0-dev  
+**Document Version:** 0.3.1-dev  
 **Status:** Proposed  
 **Review Status:** Pending  
 **Decision Type:** Core Architecture  
@@ -297,6 +297,6 @@ The ADR is ready for acceptance when the states and transitions are reviewed, it
 
 **Status:** Proposed  
 **Review Status:** Pending  
-**Implementation Status:** Not Started
+**Implementation Status:** Partially started (state names and record models in COMP-001; transitions and persistence are not built)
 
 References: System Architecture, ADR-001, ADR-002, ADR-005 (planned), [ADR-006](ADR-006-human-control-and-approval-model.md) (Proposed).
