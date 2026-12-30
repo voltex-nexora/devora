@@ -7,7 +7,7 @@
 **Version:** 0.1.0-dev  
 **Status:** Implementation Accepted  
 **Review Status:** Implementation Review Approved  
-**Architecture Approval:** Component implementation accepted; cross-component policy approval remains tracked by the relevant ADRs. 
+**Architecture Approval:** Pending; tracked separately through the applicable ADRs. 
 **Architecture Reference:** System Architecture  
 **Related ADRs:** [ADR-001](../architecture/decisions/ADR-001-orchestrator-design.md), [ADR-002](../architecture/decisions/ADR-002-agent-communication-protocol.md), [ADR-003](../architecture/decisions/ADR-003-workflow-state-lifecycle.md), [ADR-006](../architecture/decisions/ADR-006-human-control-and-approval-model.md)  
 **Message Schema:** [agent-message.schema.json](../specifications/agent-message.schema.json)
