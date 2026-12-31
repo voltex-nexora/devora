@@ -105,6 +105,9 @@ class CommunicationLayer:
             held = attempt.held.get(number)
             if number < attempt.expected or (held and held.message_id != message.message_id):
                 raise Rejected("INVALID_MESSAGE", "sequence number was already used")
+            if held:
+                self._log(message, "duplicate")
+                return
             attempt.held[number] = message
             await self._flush(attempt, message)
             self._watch_gap(attempt, message)

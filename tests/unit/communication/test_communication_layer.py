@@ -456,3 +456,18 @@ def test_cancel_releases_an_agent_waiting_for_approval(tmp_path: Path) -> None:
             await waiting
 
     run(tmp_path, scenario)
+
+
+def test_duplicate_of_a_held_message_is_dropped_and_logged(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def scenario(world: World) -> None:
+        await world.assign()
+        with caplog.at_level("INFO", logger="voltex_devora.communication"):
+            await world.channel.send(progress(2))
+            await world.channel.send(progress(2))
+        assert [r.getMessage() for r in caplog.records] == ["duplicate"]
+        await world.channel.send(progress(1))
+        assert world.inbox.received == ["M-1", "M-2"]
+
+    run(tmp_path, scenario)
