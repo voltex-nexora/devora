@@ -233,6 +233,12 @@ class SqliteUnitOfWork:
         if changed != 1:
             raise NotFoundError("message not found", details={"id": message_id})
 
+    async def is_processed(self, message_id: str) -> bool:
+        rows, _ = await self._execute(
+            "SELECT 1 FROM processed_messages WHERE message_id = ?", message_id
+        )
+        return bool(rows)
+
     async def mark_processed(self, message_id: str) -> bool:
         _, changed = await self._execute(
             "INSERT OR IGNORE INTO processed_messages (message_id) VALUES (?)", message_id

@@ -3,7 +3,7 @@
 **Document ID:** VD-TDD-COMP-006  
 **Status:** Proposed  
 **Review Status:** Pending  
-**Implementation Status:** Not Started  
+**Implementation Status:** Implemented, awaiting review  
 **Depends on:** [ADR-002](../architecture/decisions/ADR-002-agent-communication-protocol.md), [COMP-001](COMP-001-core-engine-tdd.md), [COMP-005](COMP-005-state-manager-tdd.md)
 
 ## 1. Purpose
@@ -92,9 +92,19 @@ With the in-process transport, agents share memory with the Orchestrator. A boun
 
 ## 11. Open Decisions
 
+The recommendations below were accepted when implementation started (2026-12-31).
+
 | ID | Question | Recommendation |
 |---|---|---|
 | CL-DEC-001 | Are held messages and expected sequence numbers persisted? | No. After a restart the Orchestrator checks each active attempt |
 | CL-DEC-002 | How long to wait for a missing sequence number? | A new setting, default 30 seconds |
 | CL-DEC-003 | ADR-002 section 12.3 also names result submission and processing timeouts. | Cover result submission with the execution timeout; add no processing timeout while transport is in-process |
 | CL-DEC-004 | ADR-002 section 12.2 asks to preserve the previous outcome of a duplicate. | Do not store outcomes yet: drop duplicates and log them |
+
+## Implementation notes
+
+- Every message for a cancelled task is ignored, not only `task_result`.
+- Cancelling a task releases an agent that is waiting for an approval decision.
+- An assignment is marked dispatched after the acknowledgement is settled, including a timeout or a handler failure.
+- A `task_cancel` whose handler raises stays pending and is retried on the next dispatch.
+- Per-attempt ordering state is kept in memory until the process ends.

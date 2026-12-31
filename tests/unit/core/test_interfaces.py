@@ -146,6 +146,9 @@ class FakeUnit:
 
     async def mark_dispatched(self, message_id: str) -> None: ...
 
+    async def is_processed(self, message_id: str) -> bool:
+        return message_id in self.processed
+
     async def mark_processed(self, message_id: str) -> bool:
         new = message_id not in self.processed
         self.processed.add(message_id)

@@ -1,0 +1,298 @@
+"""COMP-006: the only route between the Orchestrator and agents."""
+
+import asyncio
+import logging
+from collections.abc import Coroutine
+from typing import Any, Literal, TypeVar
+
+from voltex_devora.communication.channel import BoundChannel
+from voltex_devora.communication.contracts import AgentDirectory, OrchestratorInbox
+from voltex_devora.communication.ordering import Attempt, SequencedMessage
+from voltex_devora.communication.validation import Rejected, check_incoming, protocol_error
+from voltex_devora.core.exceptions import DuplicateRecordError
+from voltex_devora.core.interfaces import AgentHandler, Storage
+from voltex_devora.core.models.message import (
+    ApprovalResponseMessage,
+    Message,
+    ProtocolError,
+    TaskAssignment,
+    TaskCancel,
+    TaskError,
+    TaskProgress,
+    TaskResult,
+)
+
+_LOG = logging.getLogger("voltex_devora.communication")
+
+AttemptKey = tuple[str, str]
+Reply = TypeVar("Reply")
+
+
+class CommunicationLayer:
+    def __init__(
+        self,
+        storage: Storage,
+        directory: AgentDirectory,
+        inbox: OrchestratorInbox,
+        *,
+        ack_timeout: float,
+        execution_timeout: float,
+        gap_timeout: float,
+        max_payload_bytes: int,
+    ) -> None:
+        self._storage = storage
+        self._directory = directory
+        self._inbox = inbox
+        self._ack_timeout = ack_timeout
+        self._execution_timeout = execution_timeout
+        self._gap_timeout = gap_timeout
+        self._max_bytes = max_payload_bytes
+        self._handlers: dict[str, AgentHandler] = {}
+        self._channels: dict[str, BoundChannel] = {}
+        self._attempts: dict[AttemptKey, Attempt] = {}
+        self._started: set[AttemptKey] = set()
+        self._approvals: dict[tuple[str, str], asyncio.Future[ApprovalResponseMessage]] = {}
+        self._approval_tasks: dict[tuple[str, str], str] = {}
+        self._background: set[asyncio.Task[None]] = set()
+        self._dispatch_lock = asyncio.Lock()
+
+    def register(self, handler: AgentHandler) -> BoundChannel:
+        """Give an agent its channel. An ID can be registered only once."""
+        agent_id = handler.metadata.agent_id
+        if agent_id in self._handlers:
+            raise DuplicateRecordError("agent already has a channel")
+        self._handlers[agent_id] = handler
+        self._channels[agent_id] = BoundChannel(self, agent_id)
+        return self._channels[agent_id]
+
+    # Incoming
+
+    async def receive(self, agent_id: str, data: str) -> ProtocolError | None:
+        """Process a message that arrived on `agent_id`'s channel."""
+        try:
+            message, cancelled = await check_incoming(
+                data,
+                agent_id,
+                directory=self._directory,
+                storage=self._storage,
+                max_bytes=self._max_bytes,
+            )
+            if cancelled:
+                self._log(message, "ignored: task cancelled")
+                self._abandon_approvals(message.task_id)
+            else:
+                await self._process(message)
+        except Rejected as rejection:
+            reply = protocol_error(rejection, data, agent_id)
+            _LOG.warning(
+                "message rejected",
+                extra={"sender": agent_id, "error_code": rejection.code},
+            )
+            return reply
+        return None
+
+    async def _process(self, message: Message) -> None:
+        assert message.task_id is not None and message.attempt_id is not None
+        attempt = self._attempts.setdefault((message.task_id, message.attempt_id), Attempt())
+        async with attempt.lock:
+            if await self._is_processed(message.message_id):
+                self._log(message, "duplicate")
+                return
+            if not isinstance(message, TaskProgress | TaskResult | TaskError):
+                await self._deliver(message)
+                return
+            number = message.sequence_number
+            held = attempt.held.get(number)
+            if number < attempt.expected or (held and held.message_id != message.message_id):
+                raise Rejected("INVALID_MESSAGE", "sequence number was already used")
+            attempt.held[number] = message
+            await self._flush(attempt, message)
+            self._watch_gap(attempt, message)
+
+    async def _flush(self, attempt: Attempt, current: SequencedMessage) -> None:
+        while message := attempt.held.get(attempt.expected):
+            try:
+                await self._deliver(message)
+            except Exception:
+                if message is current:
+                    del attempt.held[attempt.expected]  # the sender sees the error and retries
+                    raise
+                _LOG.exception("held message not delivered")
+                return
+            del attempt.held[attempt.expected]
+            attempt.expected += 1
+
+    def _watch_gap(self, attempt: Attempt, message: SequencedMessage) -> None:
+        if attempt.gap_timer is not None:
+            attempt.gap_timer.cancel()
+            attempt.gap_timer = None
+        if attempt.held and attempt.expected not in attempt.held:
+            attempt.gap_timer = self._spawn(self._report_gap(attempt, message, attempt.expected))
+
+    async def _report_gap(self, attempt: Attempt, message: SequencedMessage, missing: int) -> None:
+        await asyncio.sleep(self._gap_timeout)
+        async with attempt.lock:
+            if attempt.expected != missing or missing in attempt.held:
+                return
+            attempt.held.clear()
+            attempt.gap_timer = None
+        _LOG.warning(
+            "SEQUENCE_GAP", extra={"task_id": message.task_id, "error_code": "SEQUENCE_GAP"}
+        )
+        await self._inbox.on_sequence_gap(
+            message.workflow_id, message.task_id, message.attempt_id, missing
+        )
+
+    async def _deliver(self, message: Message) -> None:
+        await self._inbox.receive(message)
+        # A no-op if the inbox already recorded it with its state change.
+        async with self._storage.transaction() as unit:
+            await unit.mark_processed(message.message_id)
+        self._log(message, "accepted")
+
+    async def _is_processed(self, message_id: str) -> bool:
+        async with self._storage.transaction() as unit:
+            return await unit.is_processed(message_id)
+
+    # Outgoing
+
+    async def dispatch_pending(self) -> None:
+        """Deliver outbox messages. Delivery is at least once."""
+        async with self._dispatch_lock:
+            async with self._storage.transaction() as unit:
+                pending = await unit.pending_outbox_messages()
+            for message in pending:
+                await self._dispatch(message)
+
+    async def _dispatch(self, message: Message) -> None:
+        handler = self._handlers.get(message.receiver)
+        if handler is None:
+            self._log(message, "no channel")  # stays pending
+            return
+        if isinstance(message, TaskAssignment):
+            key = (message.task_id, message.attempt_id)
+            if key not in self._started:
+                self._started.add(key)
+                self._spawn(self._run_attempt(handler, message))
+            return  # marked dispatched once the acknowledgement is settled
+        if isinstance(message, TaskCancel):
+            self._abandon_approvals(message.task_id)
+            try:
+                await handler.cancel(message)
+            except Exception:
+                _LOG.exception("cancel failed", extra={"task_id": message.task_id})
+                return  # stays pending
+        elif isinstance(message, ApprovalResponseMessage):
+            waiting = self._approvals.get((message.receiver, message.correlation_id or ""))
+            if waiting is None or waiting.done():
+                self._log(message, "nobody waiting")
+            else:
+                waiting.set_result(message)
+        await self._mark_dispatched(message)
+
+    async def _run_attempt(self, handler: AgentHandler, assignment: TaskAssignment) -> None:
+        channel = self._channels[assignment.receiver]
+        ack = await self._call(assignment, handler.acknowledge(assignment), self._ack_timeout, None)
+        await self._mark_dispatched(assignment)
+        if ack is None:
+            return
+        await channel.send(ack)
+        if not ack.payload.accepted:
+            return
+        outcome = await self._call(
+            assignment, handler.execute(assignment, channel), self._execution_timeout, "execution"
+        )
+        if outcome is not None:
+            await channel.send(outcome)
+
+    async def _call(
+        self,
+        assignment: TaskAssignment,
+        work: Coroutine[Any, Any, Reply],
+        timeout: float,
+        report_and_wait: Literal["execution"] | None,
+    ) -> Reply | None:
+        """Run a handler method. Returns None if it failed or was never acknowledged.
+
+        A slow execution is reported, not killed: the Orchestrator decides what happens next.
+        """
+        running = asyncio.create_task(work)
+        try:
+            done, _ = await asyncio.wait({running}, timeout=timeout)
+            if not done:
+                await self._timed_out(assignment, report_and_wait or "acknowledgement")
+                if report_and_wait is None:
+                    return None
+                await asyncio.wait({running})
+            if error := running.exception():
+                _LOG.error("handler failed", exc_info=error, extra={"task_id": assignment.task_id})
+                await self._inbox.on_agent_failure(assignment)
+                return None
+            return running.result()
+        finally:
+            running.cancel()  # no effect once it has finished
+
+    async def _timed_out(
+        self, assignment: TaskAssignment, kind: Literal["acknowledgement", "execution"]
+    ) -> None:
+        self._log(assignment, f"{kind} timeout")
+        await self._inbox.on_timeout(assignment, kind)
+
+    async def _mark_dispatched(self, message: Message) -> None:
+        async with self._storage.transaction() as unit:
+            await unit.mark_dispatched(message.message_id)
+        self._log(message, "dispatched")
+
+    # Approvals
+
+    def expect_approval(
+        self, agent_id: str, request_id: str, task_id: str
+    ) -> "asyncio.Future[ApprovalResponseMessage]":
+        future: asyncio.Future[ApprovalResponseMessage] = asyncio.get_running_loop().create_future()
+        self._approvals[(agent_id, request_id)] = future
+        self._approval_tasks[(agent_id, request_id)] = task_id
+        return future
+
+    def forget_approval(self, agent_id: str, request_id: str) -> None:
+        self._approvals.pop((agent_id, request_id), None)
+        self._approval_tasks.pop((agent_id, request_id), None)
+
+    def _abandon_approvals(self, task_id: str | None) -> None:
+        """A cancelled task gets no decision, so release whoever is waiting for one."""
+        for key, waiting_task in list(self._approval_tasks.items()):
+            if waiting_task == task_id:
+                self._approvals[key].cancel()
+
+    # Lifecycle
+
+    def _spawn(self, work: Coroutine[Any, Any, None]) -> "asyncio.Task[None]":
+        task = asyncio.create_task(work)
+        self._background.add(task)
+        task.add_done_callback(self._background.discard)
+        return task
+
+    async def wait_idle(self) -> None:
+        while self._background:
+            await asyncio.gather(*self._background, return_exceptions=True)
+
+    async def close(self) -> None:
+        for task in self._background:
+            task.cancel()
+        await self.wait_idle()
+
+    @staticmethod
+    def _log(message: Message, status: str) -> None:
+        fields = (
+            "message_id",
+            "correlation_id",
+            "workflow_id",
+            "task_id",
+            "attempt_id",
+            "sender",
+            "receiver",
+            "message_type",
+        )
+        extra = {name: getattr(message, name) for name in fields}
+        extra["timestamp"] = message.timestamp.isoformat()
+        extra["processing_status"] = status
+        _LOG.info(status, extra=extra)
