@@ -5,8 +5,9 @@
 **Organization:** VOLTEX NEXORA  
 **Project:** VOLTEX DEVORA  
 **Version:** 0.1.0-dev  
-**Status:** Accepted  
-**Review Status:** Approved  
+**Status:** Implementation Accepted  
+**Review Status:** Implementation Review Approved  
+**Architecture Approval:** Pending; tracked separately through the applicable ADRs. 
 **Architecture Reference:** System Architecture  
 **Related ADRs:** [ADR-001](../architecture/decisions/ADR-001-orchestrator-design.md), [ADR-002](../architecture/decisions/ADR-002-agent-communication-protocol.md), [ADR-003](../architecture/decisions/ADR-003-workflow-state-lifecycle.md), [ADR-006](../architecture/decisions/ADR-006-human-control-and-approval-model.md)  
 **Message Schema:** [agent-message.schema.json](../specifications/agent-message.schema.json)
@@ -166,15 +167,15 @@ The Core Engine may define interfaces and data models required by these componen
 
 ### 6.1 Ownership Boundaries and Integration Requirements
 
-COMP-001 defines what data must look like. The components below own what happens to it. Their requirements are accepted and none of them is implemented yet.
+COMP-001 defines shared data contracts. The components below own the runtime behavior that consumes those contracts. Implementation status is recorded per component; defining an integration requirement here does not mean that the requirement has received final architectural or security-policy approval.
 
-| Component | Integration requirement |
-|---|---|
-| COMP-005 State Manager | Keep stored records intact, including the original `requested_by`; reject unauthorized changes; keep version history; enforce state transitions |
-| COMP-006 Communication Layer | Verify that the sender is genuine; reject an agent's approval request whose `requested_by` is not its own ID |
-| COMP-009 Human Control Interface | Authenticate the human approver; check expiry and that the approval matches the operation, target, and attempt before execution |
+| Component | Current implementation status | Integration requirement |
+|---|---|---|
+| COMP-005 State Manager | Implemented in the repository, including state-transition guards, SQLite persistence, version checks, record integrity, history, and outbox support. | Preserve stored records, including the original `requested_by`; reject unauthorized changes; maintain version history; enforce the approved state-transition rules. |
+| COMP-006 Communication Layer | Pending implementation. | Verify sender identity; reject an agent approval request when `requested_by` does not match the authenticated agent identity. |
+| COMP-009 Human Control Interface | Pending implementation; approval-policy integration remains gated by ADR-006. | Authenticate the human approver; check expiry and verify that an approval matches the operation, target, and attempt before execution. |
 
-COMP-001 validates only the format of identities. A valid `requested_by` or `decision_by` is not proof of identity.
+COMP-001 validates the format and structure of identity fields only. A valid `requested_by` or `decision_by` value is not proof of identity. COMP-005 implementation does not, by itself, approve the open identity and authorization policy in ADR-006.
 
 ## 7. State Contract
 
@@ -372,10 +373,15 @@ The following items do not block COMP-001 and are settled with the components th
 
 ## 16. Status
 
-**Current Status:** Accepted  
-**Review Status:** Approved  
-**Implementation Status:** Implemented
+**Implementation Status:** Implemented  
+**Implementation Acceptance:** Accepted by the project owner against the COMP-001 implementation acceptance criteria.  
+**Implementation Review Status:** Approved for the implementation scope described in this document.  
+**Architecture Approval:** Tracked separately through the applicable ADRs. This TDD status does not imply that every cross-component architecture or security-policy decision is approved.
 
-Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.
+Implementation acceptance confirms that the COMP-001 package, contracts, validation, serialization, typing, and automated quality checks meet the stated implementation criteria. Architecture approval confirms that the relevant system-level decisions and cross-component policies have received the required architectural sign-off. These are separate decisions and must not be treated as interchangeable.
+
+ADR-006 remains **Proposed**. Its human-approval, identity, authorization, expiry, and revocation policy must not be treated as finally approved until the required integration tests and architectural sign-off across COMP-002, COMP-006, and COMP-009 are complete. Protected operations governed by that policy remain gated.
+
+The implementation review was assisted by Claude, which also wrote much of the content, so it was not an independent review.
 
 Interface signatures and configuration defaults may change through review as the components that use them are built.
