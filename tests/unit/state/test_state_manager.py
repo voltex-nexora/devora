@@ -211,6 +211,51 @@ def test_approval_before_assignment(tmp_path: Path) -> None:
     run(tmp_path, scenario)
 
 
+def test_expired_approval_is_rejected(tmp_path: Path) -> None:
+    async def scenario(world: World) -> None:
+        await world.running()
+        await world.execute()
+        await world.move(TS.WAITING_APPROVAL, approval=approval("A1"))
+
+        expired = decision().model_copy(update={"expires_at": NOW})
+        await world.manager.record_approval_decision(expired)
+
+        with pytest.raises(GuardFailedError, match="expired"):
+            await world.move(TS.RUNNING, approval_id="P1")
+
+    run(tmp_path, scenario)
+
+
+def test_wrong_approval_id_is_rejected(tmp_path: Path) -> None:
+    async def scenario(world: World) -> None:
+        await world.running()
+        await world.execute()
+        await world.move(TS.WAITING_APPROVAL, approval=approval("A1"))
+        await world.manager.record_approval_decision(decision())
+
+        with pytest.raises(GuardFailedError, match="not the current one"):
+            await world.move(TS.RUNNING, approval_id="P2")
+
+    run(tmp_path, scenario)
+
+
+def test_approval_for_another_task_is_rejected(tmp_path: Path) -> None:
+    async def scenario(world: World) -> None:
+        await world.running()
+        await world.move(TS.READY)
+
+        wrong_approval = approval("A1", task_id="T2")
+
+        with pytest.raises(GuardFailedError, match="does not match"):
+            await world.move(
+                TS.WAITING_APPROVAL,
+                attempt_id="A1",
+                approval=wrong_approval,
+            )
+
+    run(tmp_path, scenario)
+
+
 def test_an_old_approval_cannot_be_reused(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
         await world.running()
