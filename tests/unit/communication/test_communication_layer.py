@@ -471,3 +471,26 @@ def test_duplicate_of_a_held_message_is_dropped_and_logged(
         assert world.inbox.received == ["M-1", "M-2"]
 
     run(tmp_path, scenario)
+
+
+def test_cancelled_task_is_not_started(tmp_path: Path) -> None:
+    async def scenario(world: World) -> None:
+        await world.assign(outbox=(message("task_assignment", ASSIGNMENT),))
+        await world.move(TaskState.CANCELLED)
+        await world.layer.dispatch_pending()
+        await world.layer.wait_idle()
+        assert world.coder.executions == 0 and await world.pending() == 0
+
+    run(tmp_path, scenario)
+
+
+def test_cancel_during_acknowledgement_stops_execution(tmp_path: Path) -> None:
+    async def scenario(world: World) -> None:
+        await world.assign(outbox=(message("task_assignment", ASSIGNMENT),))
+        world.coder.ack_delay = 0.02
+        await world.layer.dispatch_pending()
+        await world.move(TaskState.CANCELLED)
+        await world.layer.wait_idle()
+        assert world.coder.executions == 0
+
+    run(tmp_path, scenario)

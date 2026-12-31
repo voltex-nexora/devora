@@ -9,8 +9,9 @@ from voltex_devora.communication.channel import BoundChannel
 from voltex_devora.communication.contracts import AgentDirectory, OrchestratorInbox
 from voltex_devora.communication.ordering import Attempt, SequencedMessage
 from voltex_devora.communication.validation import Rejected, check_incoming, protocol_error
-from voltex_devora.core.exceptions import DuplicateRecordError
+from voltex_devora.core.exceptions import DuplicateRecordError, NotFoundError
 from voltex_devora.core.interfaces import AgentHandler, Storage
+from voltex_devora.core.models import TaskState
 from voltex_devora.core.models.message import (
     ApprovalResponseMessage,
     Message,
@@ -174,10 +175,14 @@ class CommunicationLayer:
             return
         if isinstance(message, TaskAssignment):
             key = (message.task_id, message.attempt_id)
-            if key not in self._started:
+            if not await self._is_current(message):
+                self._log(message, "ignored: attempt is no longer assigned")
+            elif key not in self._started:
                 self._started.add(key)
                 self._spawn(self._run_attempt(handler, message))
-            return  # marked dispatched once the acknowledgement is settled
+                return  # marked dispatched once the acknowledgement is settled
+            else:
+                return
         if isinstance(message, TaskCancel):
             self._abandon_approvals(message.task_id)
             try:
@@ -193,6 +198,18 @@ class CommunicationLayer:
                 waiting.set_result(message)
         await self._mark_dispatched(message)
 
+    async def _is_current(self, assignment: TaskAssignment) -> bool:
+        async with self._storage.transaction() as unit:
+            try:
+                task = await unit.get_task(assignment.task_id)
+            except NotFoundError:
+                return False
+        return task.status is TaskState.ASSIGNED and task.attempt_id == assignment.attempt_id
+
+    async def _is_cancelled(self, task_id: str) -> bool:
+        async with self._storage.transaction() as unit:
+            return (await unit.get_task(task_id)).status is TaskState.CANCELLED
+
     async def _run_attempt(self, handler: AgentHandler, assignment: TaskAssignment) -> None:
         channel = self._channels[assignment.receiver]
         ack = await self._call(assignment, handler.acknowledge(assignment), self._ack_timeout, None)
@@ -200,7 +217,7 @@ class CommunicationLayer:
         if ack is None:
             return
         await channel.send(ack)
-        if not ack.payload.accepted:
+        if not ack.payload.accepted or await self._is_cancelled(assignment.task_id):
             return
         outcome = await self._call(
             assignment, handler.execute(assignment, channel), self._execution_timeout, "execution"
