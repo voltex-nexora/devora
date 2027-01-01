@@ -7,6 +7,12 @@ from voltex_devora.orchestrator.policies import can_retry
 
 
 def make_task(*, status: TaskState = TaskState.RUNNING, retry_count: int = 0) -> Task:
+    active = status in {
+        TaskState.ASSIGNED,
+        TaskState.ACCEPTED,
+        TaskState.RUNNING,
+        TaskState.VALIDATING,
+    }
     return Task(
         task_id="T1",
         workflow_id="W1",
@@ -17,25 +23,9 @@ def make_task(*, status: TaskState = TaskState.RUNNING, retry_count: int = 0) ->
         expected_output=ExpectedOutput(format="code", acceptance_criteria=()),
         status=status,
         retry_count=retry_count,
-        attempt_id=(
-            "attempt-1"
-            if status
-            in {
-                TaskState.ASSIGNED,
-                TaskState.ACCEPTED,
-                TaskState.RUNNING,
-                TaskState.VALIDATING,
-            }
-            else None
-        ),
-        assigned_agent="AG-01" if status in {
-            TaskState.ASSIGNED,
-            TaskState.ACCEPTED,
-            TaskState.RUNNING,
-            TaskState.VALIDATING,
-        } else None,
+        attempt_id="attempt-1" if active else None,
+        assigned_agent="AG-01" if active else None,
     )
-
 
 def test_retry_requires_every_safety_gate() -> None:
     task = make_task()
