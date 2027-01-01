@@ -57,3 +57,30 @@ def test_promotion_requires_existing_reservation() -> None:
             await manager.promote("missing")
 
     asyncio.run(scenario())
+
+
+def test_conflicting_multi_resource_reservation_is_atomic() -> None:
+    async def scenario() -> None:
+        manager = ResourceLockManager()
+
+        assert await manager.reserve("attempt-1", ("file:shared.py",))
+        assert not await manager.reserve(
+            "attempt-2", ("branch:must-not-leak", "file:shared.py")
+        )
+        assert await manager.reserve("attempt-3", ("branch:must-not-leak",))
+
+    asyncio.run(scenario())
+
+
+def test_invalid_reservation_inputs_are_rejected() -> None:
+    async def scenario() -> None:
+        manager = ResourceLockManager()
+
+        with pytest.raises(ValueError, match="attempt_id"):
+            await manager.reserve("", ())
+        with pytest.raises(ValueError, match="must not be empty"):
+            await manager.reserve("attempt-1", ("",))
+        with pytest.raises(ValueError, match="duplicates"):
+            await manager.reserve("attempt-1", ("file:a", "file:a"))
+
+    asyncio.run(scenario())
