@@ -45,14 +45,22 @@ The current unit tests use a test inbox and directory. They do not establish pro
 **Severity:** Medium  
 PR #20 has no submitted reviews. The recorded CI run passed, but this audit did not execute a fresh local test suite. Require an independent reviewer for `layer.py` and `validation.py`, then rerun the full CI matrix on the final head SHA.
 
+## Progress update (2027-01-01)
+
+- The stale ADR-002 implementation-status statement has been corrected without changing the accepted protocol requirements.
+- The TDD now records that implementation choices do not amend ADR-002 by themselves.
+- Ordering cursor and held messages are persisted in SQLite; startup recovery and database-reopen tests have been added. The Orchestrator must call `recover_pending()` at startup.
+- The latest CI run is still being verified; do not treat the new persistence work as passed until both Python jobs complete successfully.
+
 ## Acceptance gate
 
 COMP-006 should remain **Implemented — Review Pending**, not Completed, until:
-1. AUD-006-001 through AUD-006-004 are resolved or formally accepted as ADR amendments.
-2. Component integration tests cover the real COMP-002/003/009 boundaries.
-3. An independent review is completed.
-4. CI passes on the final commit.
-5. The project owner accepts the TDD and implementation.
+1. Duplicate-outcome semantics are reconciled with ADR-002 or formally amended.
+2. Timeout-scope requirements are reconciled with ADR-002.
+3. The COMP-002 startup path calls `recover_pending()` and integration tests cover real COMP-002/003/009 boundaries (these components are not yet implemented in this branch).
+4. An independent review is completed.
+5. CI passes on the final commit.
+6. The project owner accepts the TDD and implementation.
 
 ## Scope boundary
 
