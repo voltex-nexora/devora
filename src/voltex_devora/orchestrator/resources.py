@@ -105,9 +105,7 @@ class ResourceLockManager:
             if attempt_id in records:
                 raise ValueError(f"duplicate active attempt {attempt_id}")
             requested = self._normalize_resources(resources)
-            records[attempt_id] = ResourceReservation(
-                task_id, attempt_id, requested, promoted=True
-            )
+            records[attempt_id] = ResourceReservation(task_id, attempt_id, requested, promoted=True)
             for resource in requested:
                 resource_owners.setdefault(resource, []).append((task_id, attempt_id))
 
