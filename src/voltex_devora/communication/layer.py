@@ -195,7 +195,9 @@ class CommunicationLayer:
                 continue
             attempt = await self._get_attempt(task_id, attempt_id)
             attempt.expected = expected
-            sample = min(held, key=lambda item: item.sequence_number)
+            if not attempt.held:
+                continue
+            sample = min(attempt.held.values(), key=lambda item: item.sequence_number)
             async with attempt.lock:
                 if expected in attempt.held:
                     await self._flush(attempt, sample)
