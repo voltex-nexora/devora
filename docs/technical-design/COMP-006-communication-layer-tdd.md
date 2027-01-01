@@ -65,7 +65,7 @@ Delivery is at least once: a crash between delivery and `mark_dispatched` sends 
 - For a state-changing message, COMP-002 passes the ID to the State Manager, which records it in the same transaction. If that fails, the message is not marked.
 - For other messages, such as progress, the layer records the ID after the inbox accepts the message.
 - Messages of one attempt are handled one at a time. Different attempts run in parallel.
-- A sequenced message that arrives early is persisted with its attempt cursor. Startup recovery restores held messages and resumes the gap timer. If the gap is not filled in time, `SEQUENCE_GAP` is recorded and the inbox is told.
+- A sequenced message that arrives early is persisted with its attempt cursor. Startup must call `CommunicationLayer.recover_pending()` before normal dispatch; it restores held messages and resumes the gap timer. If the gap is not filled in time, `SEQUENCE_GAP` is recorded and the inbox is told.
 
 The State Manager storage contract also persists per-attempt ordering state so held messages can be restored after restart.
 
@@ -85,8 +85,9 @@ With the in-process transport, agents share memory with the Orchestrator. A boun
 
 - Each check in section 4, passing and failing, in order.
 - An agent cannot send as another agent or name one in `requested_by`.
-- A duplicate causes no second state change, also after restart.
-- Out-of-order messages are released in order; a gap times out.
+- A duplicate causes no second state change after reopening the SQLite database.
+- Out-of-order messages survive a SQLite database reopen, are released in order when the gap is filled, and resume the gap timeout when it is not.
+- A schema-version-1 SQLite database migrates to version 2 and can store ordering state.
 - An outbox message is delivered again after a simulated crash, without starting the attempt twice.
 - Acknowledgement and execution timeouts reach the inbox and change no state.
 
