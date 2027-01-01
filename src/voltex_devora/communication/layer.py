@@ -109,6 +109,8 @@ class CommunicationLayer:
                 raise Rejected("INVALID_MESSAGE", "sequence number was already used")
             if held:
                 self._log(message, "duplicate")
+                await self._flush(attempt, message)
+                self._watch_gap(attempt, message)
                 return
             attempt.held[number] = message
             await self._save_attempt(message.task_id, message.attempt_id, attempt)
@@ -123,6 +125,7 @@ class CommunicationLayer:
             except Exception:
                 if message is current:
                     del attempt.held[attempt.expected]  # the sender sees the error and retries
+                    await self._save_attempt(current.task_id, current.attempt_id, attempt)
                     raise
                 _LOG.exception("held message not delivered")
                 return
@@ -193,7 +196,9 @@ class CommunicationLayer:
             attempt = await self._get_attempt(task_id, attempt_id)
             attempt.expected = expected
             sample = min(held, key=lambda item: item.sequence_number)
-            if expected not in attempt.held:
+            async with attempt.lock:
+                if expected in attempt.held:
+                    await self._flush(attempt, sample)
                 self._watch_gap(attempt, sample)
 
     async def _deliver(self, message: Message) -> None:
