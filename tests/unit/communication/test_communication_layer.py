@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import sqlite3
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -301,12 +302,34 @@ def test_duplicates_are_dropped_also_after_restart(tmp_path: Path) -> None:
         await world.assign()
         await world.channel.send(message("task_ack", ACK))
         await world.channel.send(message("task_ack", ACK))
-        restarted = world.new_layer().register(world.coder)
-        await restarted.send(message("task_ack", ACK))
+        await world.restart()
+        await world.channel.send(message("task_ack", ACK))
         assert world.inbox.received == ["M-task_ack"]
 
     run(tmp_path, scenario)
 
+
+
+
+def test_sqlite_v1_schema_migrates_for_ordering_state(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.db"
+    connection = sqlite3.connect(path)
+    connection.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
+    connection.execute("INSERT INTO schema_version VALUES (1)")
+    connection.commit()
+    connection.close()
+
+    storage = SqliteStorage(path)
+
+    async def scenario() -> None:
+        async with storage.transaction() as unit:
+            await unit.save_message_ordering("T1", "A1", 1, ())
+            assert await unit.load_message_ordering("T1", "A1") == (1, ())
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        storage.close()
 
 def test_failed_processing_is_not_marked(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
