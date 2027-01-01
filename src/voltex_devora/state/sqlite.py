@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import json
 import sqlite3
 from collections.abc import AsyncIterator, Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -23,7 +24,7 @@ from voltex_devora.core.serialization.json_codec import (
 from voltex_devora.state.errors import IntegrityViolationError
 from voltex_devora.state.transitions import TERMINAL_TASK_STATES, TERMINAL_WORKFLOW_STATES
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS workflows (
@@ -44,6 +45,9 @@ CREATE TABLE IF NOT EXISTS outbox (
     message_id TEXT PRIMARY KEY, data TEXT NOT NULL, dispatched_at TEXT);
 CREATE TABLE IF NOT EXISTS processed_messages (
     message_id TEXT PRIMARY KEY, processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS communication_ordering (
+    task_id TEXT NOT NULL, attempt_id TEXT NOT NULL, expected_sequence INTEGER NOT NULL,
+    held_messages TEXT NOT NULL, PRIMARY KEY (task_id, attempt_id));
 """
 
 Row = tuple[str, ...]
@@ -233,11 +237,67 @@ class SqliteUnitOfWork:
         if changed != 1:
             raise NotFoundError("message not found", details={"id": message_id})
 
+    async def is_processed(self, message_id: str) -> bool:
+        rows, _ = await self._execute(
+            "SELECT 1 FROM processed_messages WHERE message_id = ?", message_id
+        )
+        return bool(rows)
+
     async def mark_processed(self, message_id: str) -> bool:
         _, changed = await self._execute(
             "INSERT OR IGNORE INTO processed_messages (message_id) VALUES (?)", message_id
         )
         return changed == 1
+
+    async def load_message_ordering(
+        self, task_id: str, attempt_id: str
+    ) -> tuple[int, tuple[Message, ...]] | None:
+        rows, _ = await self._execute(
+            "SELECT expected_sequence, held_messages FROM communication_ordering "
+            "WHERE task_id = ? AND attempt_id = ?",
+            task_id,
+            attempt_id,
+        )
+        if not rows:
+            return None
+        return int(rows[0][0]), tuple(decode_message(item) for item in json.loads(rows[0][1]))
+
+    async def save_message_ordering(
+        self,
+        task_id: str,
+        attempt_id: str,
+        expected_sequence: int,
+        held_messages: tuple[Message, ...],
+    ) -> None:
+        encoded = json.dumps([to_json(message) for message in held_messages])
+        await self._execute(
+            "INSERT INTO communication_ordering "
+            "(task_id, attempt_id, expected_sequence, held_messages) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(task_id, attempt_id) DO UPDATE SET "
+            "expected_sequence = excluded.expected_sequence, "
+            "held_messages = excluded.held_messages",
+            task_id,
+            attempt_id,
+            expected_sequence,
+            encoded,
+        )
+
+    async def list_message_ordering(
+        self,
+    ) -> tuple[tuple[str, str, int, tuple[Message, ...]], ...]:
+        rows, _ = await self._execute(
+            "SELECT task_id, attempt_id, expected_sequence, held_messages "
+            "FROM communication_ordering ORDER BY task_id, attempt_id"
+        )
+        return tuple(
+            (
+                row[0],
+                row[1],
+                int(row[2]),
+                tuple(decode_message(item) for item in json.loads(row[3])),
+            )
+            for row in rows
+        )
 
 
 def _check_versions(current: int, new: int, expected: int) -> None:
@@ -265,6 +325,8 @@ class SqliteStorage:
         row = connection.execute("SELECT version FROM schema_version").fetchone()
         if row is None:
             connection.execute("INSERT INTO schema_version VALUES (?)", (_SCHEMA_VERSION,))
+        elif row[0] == 1:
+            connection.execute("UPDATE schema_version SET version = ?", (_SCHEMA_VERSION,))
         elif row[0] != _SCHEMA_VERSION:
             connection.close()
             raise IntegrityViolationError("unsupported database schema version")

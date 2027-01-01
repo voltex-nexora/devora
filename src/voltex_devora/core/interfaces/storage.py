@@ -55,6 +55,30 @@ class UnitOfWork(Protocol):
 
     async def mark_dispatched(self, message_id: str) -> None: ...
 
+    async def is_processed(self, message_id: str) -> bool: ...
+
+    async def load_message_ordering(
+        self, task_id: str, attempt_id: str
+    ) -> tuple[int, tuple[Message, ...]] | None:
+        """Load the durable next sequence and messages held behind a gap."""
+        ...
+
+    async def save_message_ordering(
+        self,
+        task_id: str,
+        attempt_id: str,
+        expected_sequence: int,
+        held_messages: tuple[Message, ...],
+    ) -> None:
+        """Atomically persist the ordering cursor and held messages."""
+        ...
+
+    async def list_message_ordering(
+        self,
+    ) -> tuple[tuple[str, str, int, tuple[Message, ...]], ...]:
+        """List persisted attempts with held messages for startup recovery."""
+        ...
+
     async def mark_processed(self, message_id: str) -> bool:
         """Record an incoming message. Returns False if it was already recorded."""
         ...

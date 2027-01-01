@@ -921,9 +921,9 @@ Implementation acceptance additionally requires passing the corresponding automa
 | Task state transitions | Defined | ADR-003 is Accepted |
 | Approval authorization policy | Decided, not yet accepted | ADR-006 needs integration tests |
 | Programming language | Decided | Python, see the COMP-001 technical design |
-| Code and automated tests | Partially started | Message models and schema tests exist (COMP-001); the Communication Layer is not built |
+| Code and automated tests | Implemented, acceptance pending | COMP-006 Communication Layer and unit tests exist; see the COMP-006 implementation audit for unresolved ADR conformance gaps |
 
-The message model part of Phase 1 is implemented in COMP-001. Phase 2 has not started. State-changing behavior follows ADR-003. Protected operations stay denied until the ADR-006 approval flow is built and tested.
+The message model part of Phase 1 is implemented in COMP-001. COMP-006 has implemented the initial in-process Communication Layer and unit tests. Implementation does not imply conformance or acceptance: duplicate-outcome replay, restart recovery for held ordering messages, timeout-scope reconciliation, and real component integration remain open. State-changing behavior follows ADR-003. Protected operations stay denied until the ADR-006 approval flow is built and tested.
 
 ## 22. Dependencies and Related Decisions
 
@@ -943,7 +943,7 @@ Changes to the message protocol must be reviewed against these related architect
 
 **Decision Status:** Accepted  
 **Review Status:** Approved  
-**Implementation Status:** Partially started (message contracts only)
+**Implementation Status:** Initial COMP-006 implementation exists; conformance and acceptance pending
 
 Approved by the project owner on 2026-12-29. The review was assisted by Claude, which also wrote much of the content, so it was not an independent review.
 
@@ -961,4 +961,4 @@ Any significant changes to the protocol must be documented through an updated AD
 | Owner | VOLTEX NEXORA |
 | Project | VOLTEX DEVORA |
 | Last Updated | 2026-12-29 |
-| Implementation | Partially started (message contracts only) |
+| Implementation | Initial COMP-006 implementation exists; conformance and acceptance pending |

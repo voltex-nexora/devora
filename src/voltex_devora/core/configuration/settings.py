@@ -31,6 +31,7 @@ class Settings(BaseModel):
     max_concurrent_tasks: int = Field(default=4, ge=1, le=64)
     max_retries: int = Field(default=3, ge=0, le=10)
     ack_timeout_seconds: int = Field(default=30, ge=1)
+    sequence_gap_timeout_seconds: int = Field(default=30, ge=1)
     execution_timeout_seconds: int = Field(default=900, ge=1)
     validation_timeout_seconds: int = Field(default=300, ge=1)
     approval_timeout_seconds: int = Field(default=3600, ge=1)

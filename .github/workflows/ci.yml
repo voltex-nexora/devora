@@ -51,5 +51,6 @@ jobs:
           from importlib.resources import files
           import voltex_devora.core.interfaces, voltex_devora.core.serialization
           import voltex_devora.core.configuration, voltex_devora.state
+          import voltex_devora.communication
           assert files('voltex_devora').joinpath('py.typed').is_file()
           "

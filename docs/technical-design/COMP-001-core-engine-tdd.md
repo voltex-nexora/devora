@@ -234,6 +234,7 @@ Settings are read from `DEVORA_*` environment variables; `.env` files are not lo
 | max_concurrent_tasks | 4 | 1 to 64 |
 | max_retries | 3 | 0 to 10 |
 | ack_timeout_seconds | 30 | At least 1 |
+| sequence_gap_timeout_seconds | 30 | At least 1 |
 | execution_timeout_seconds | 900 | At least 1 |
 | validation_timeout_seconds | 300 | At least 1 |
 | approval_timeout_seconds | 3600 | At least 1 |
