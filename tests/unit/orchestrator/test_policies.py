@@ -48,9 +48,7 @@ def test_failure_disposition_maps_persisted_policy() -> None:
         is FailureDisposition.REPLAN
     )
     assert (
-        failure_disposition(
-            make_task(failure_policy=FailurePolicy.CONTINUE, optional=True)
-        )
+        failure_disposition(make_task(failure_policy=FailurePolicy.CONTINUE, optional=True))
         is FailureDisposition.CONTINUE
     )
 
