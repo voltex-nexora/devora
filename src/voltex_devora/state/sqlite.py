@@ -260,9 +260,7 @@ class SqliteUnitOfWork:
         )
         if not rows:
             return None
-        return int(rows[0][0]), tuple(
-            decode_message(item) for item in json.loads(rows[0][1])
-        )
+        return int(rows[0][0]), tuple(decode_message(item) for item in json.loads(rows[0][1]))
 
     async def save_message_ordering(
         self,
