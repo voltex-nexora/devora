@@ -92,7 +92,7 @@ With the in-process transport, agents share memory with the Orchestrator. A boun
 
 ## 11. Open Decisions
 
-The recommendations below were accepted when implementation started (2026-12-31).
+The following are implementation choices recorded during initial development. They do not amend the accepted requirements in ADR-002; the unresolved conformance decisions require formal review and acceptance.
 
 | ID | Question | Recommendation |
 |---|---|---|
