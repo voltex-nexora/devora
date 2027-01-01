@@ -23,9 +23,7 @@ def test_promotion_is_idempotent_and_release_is_idempotent() -> None:
     async def scenario() -> None:
         manager = ResourceLockManager()
 
-        assert await manager.reserve(
-            "T1", "attempt-1", ("branch:feature", "file:README.md")
-        )
+        assert await manager.reserve("T1", "attempt-1", ("branch:feature", "file:README.md"))
         await manager.promote("attempt-1")
         await manager.promote("attempt-1")
 
