@@ -56,6 +56,7 @@ class CommunicationLayer:
         self._approval_tasks: dict[tuple[str, str], str] = {}
         self._background: set[asyncio.Task[None]] = set()
         self._dispatch_lock = asyncio.Lock()
+        self._attempt_load_lock = asyncio.Lock()
 
     def register(self, handler: AgentHandler) -> BoundChannel:
         """Give an agent its channel. An ID can be registered only once."""
@@ -94,7 +95,7 @@ class CommunicationLayer:
 
     async def _process(self, message: Message) -> None:
         assert message.task_id is not None and message.attempt_id is not None
-        attempt = self._attempts.setdefault((message.task_id, message.attempt_id), Attempt())
+        attempt = await self._get_attempt(message.task_id, message.attempt_id)
         async with attempt.lock:
             if await self._is_processed(message.message_id):
                 self._log(message, "duplicate")
@@ -110,13 +111,15 @@ class CommunicationLayer:
                 self._log(message, "duplicate")
                 return
             attempt.held[number] = message
+            await self._save_attempt(message.task_id, message.attempt_id, attempt)
             await self._flush(attempt, message)
             self._watch_gap(attempt, message)
 
     async def _flush(self, attempt: Attempt, current: SequencedMessage) -> None:
         while message := attempt.held.get(attempt.expected):
             try:
-                await self._deliver(message)
+                if not await self._is_processed(message.message_id):
+                    await self._deliver(message)
             except Exception:
                 if message is current:
                     del attempt.held[attempt.expected]  # the sender sees the error and retries
@@ -125,6 +128,7 @@ class CommunicationLayer:
                 return
             del attempt.held[attempt.expected]
             attempt.expected += 1
+            await self._save_attempt(current.task_id, current.attempt_id, attempt)
 
     def _watch_gap(self, attempt: Attempt, message: SequencedMessage) -> None:
         if attempt.gap_timer is not None:
@@ -140,12 +144,57 @@ class CommunicationLayer:
                 return
             attempt.held.clear()
             attempt.gap_timer = None
+            await self._save_attempt(message.task_id, message.attempt_id, attempt)
         _LOG.warning(
             "SEQUENCE_GAP", extra={"task_id": message.task_id, "error_code": "SEQUENCE_GAP"}
         )
         await self._inbox.on_sequence_gap(
             message.workflow_id, message.task_id, message.attempt_id, missing
         )
+
+    async def _get_attempt(self, task_id: str, attempt_id: str) -> Attempt:
+        key = (task_id, attempt_id)
+        attempt = self._attempts.get(key)
+        if attempt is not None:
+            return attempt
+        async with self._attempt_load_lock:
+            attempt = self._attempts.get(key)
+            if attempt is not None:
+                return attempt
+            async with self._storage.transaction() as unit:
+                saved = await unit.load_message_ordering(task_id, attempt_id)
+            attempt = Attempt()
+            if saved is not None:
+                attempt.expected = saved[0]
+                attempt.held = {
+                    item.sequence_number: item
+                    for item in saved[1]
+                    if isinstance(item, TaskProgress | TaskResult | TaskError)
+                }
+            self._attempts[key] = attempt
+            return attempt
+
+    async def _save_attempt(self, task_id: str, attempt_id: str, attempt: Attempt) -> None:
+        async with self._storage.transaction() as unit:
+            await unit.save_message_ordering(
+                task_id,
+                attempt_id,
+                attempt.expected,
+                tuple(attempt.held[number] for number in sorted(attempt.held)),
+            )
+
+    async def recover_pending(self) -> None:
+        """Restore held sequence messages and resume gap timers after process startup."""
+        async with self._storage.transaction() as unit:
+            states = await unit.list_message_ordering()
+        for task_id, attempt_id, expected, held in states:
+            if not held:
+                continue
+            attempt = await self._get_attempt(task_id, attempt_id)
+            attempt.expected = expected
+            sample = min(held, key=lambda item: item.sequence_number)
+            if expected not in attempt.held:
+                self._watch_gap(attempt, sample)
 
     async def _deliver(self, message: Message) -> None:
         await self._inbox.receive(message)
