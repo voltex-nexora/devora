@@ -68,7 +68,12 @@ class StateWriter:
         )
 
 
-def coordinator(writer: StateWriter, resources: ResourceLockManager, ids: list[str], limit: int = 4):
+def coordinator(
+    writer: StateWriter,
+    resources: ResourceLockManager,
+    ids: list[str],
+    limit: int = 4,
+):
     return AttemptCoordinator(
         writer,
         resources,
