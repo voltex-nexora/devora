@@ -136,13 +136,13 @@ For state-changing incoming messages, pass processed_message_id into the COMP-00
 Startup is a barrier: no normal outbox dispatch or scheduler loop starts until recovery succeeds.
 
 Required order:
-1. Acquire a single-process runtime lease for the database; fail startup if another live orchestrator owns it.
+1. Enforce the v0.1 deployment precondition that exactly one orchestrator process owns a database. The current COMP-001/COMP-005 contracts and SQLite schema expose no runtime-lease primitive; COMP-002 MUST NOT claim an implemented lease. Deployment startup must be serialized by the process supervisor/operator, and a second process against the same database is unsupported. A future durable lease with owner token, heartbeat, expiry, fencing generation and stale-owner takeover is a production blocker before multi-process operation.
 2. Load unfinished workflows, tasks and approvals through COMP-005.
 3. Call CommunicationLayer.recover_pending() before ordinary dispatch. This restores held messages, revalidates active attempts and resumes gap timers. Inbox callbacks may run, but scheduling remains gated.
 4. Re-read durable state after recovery callbacks.
 5. Reconcile ASSIGNED, ACCEPTED, RUNNING and VALIDATING attempts with the agent/execution inspector. Keep confirmed active attempts; process confirmed results through normal inbox idempotency; do not blindly retry unknown side-effect outcomes.
-6. Rebuild resource leases and active-attempt accounting from durable records. Conflicting reconstructed leases fail recovery closed.
-7. Dispatch pending outbox messages and start scheduler/event loops.
+6. Rebuild resource admission and active-attempt accounting from durable records before dispatch. Conflicting reconstructed leases block all conflicting assignments and enter an operator-visible RECOVERY_BLOCKED condition; expose diagnostics identifying task/resource IDs (not payloads), and provide a controlled operator procedure to inspect/reconcile or cancel stale attempts. Never auto-clear a conflict or dispatch around it.
+7. Reconcile every active attempt's resource reservation before dispatching any pending TaskAssignment. If a reservation cannot be established, leave that assignment pending and block the affected task; then dispatch safe pending outbox messages and start scheduler/event loops.
 
 Crash matrix:
 - Before transaction commit: neither state transition nor outbox message exists.
@@ -178,9 +178,9 @@ Retry algorithm:
 5. Generate a new attempt_id only during the subsequent READY to ASSIGNED transition.
 6. If retry is exhausted or unsafe, transition to FAILED and apply failure_policy/escalation.
 
-Do not recursively retry in the same callback. v0.1 uses a later scheduler tick, not a tight loop. Durable exponential backoff is deferred until retry timestamps and delayed-work persistence exist; in-memory sleeps are not restart-safe.
+Do not recursively retry in the same callback. v0.1 uses a bounded scheduler pass: each task is evaluated at most once per pass, each pass has a configured internal work budget, and the loop yields between passes. RETRY_PENDING is durable and is re-evaluated after every startup recovery and on each scheduler pass; it is not dependent on an in-memory sleep. The scheduler MUST NOT spin continuously when no work is eligible; it waits for a state-change signal or a bounded idle poll (default 1 second, configurable internally). This is a fixed minimum delay, not exponential backoff. Durable exponential backoff remains deferred until retry timestamps and delayed-work persistence exist; production rate-limiting across restart is therefore an explicit limitation.
 
-Timeouts: acknowledgement applies to ASSIGNED; execution to RUNNING; validation to VALIDATING; approval expiry is deny/cancel under ADR-003; sequence-gap callback is handled below. Re-read state and attempt before acting on any timeout. Late timeout for terminal/stale attempt is a no-op.
+Timeout ownership is deliberately split. COMP-006 owns and restores only acknowledgement and execution timers, and reports them through the existing OrchestratorInbox.on_timeout(assignment, kind) contract. COMP-006 does not currently expose validation, approval-expiry or escalation timer callbacks. COMP-002 owns policy for those deadlines, but the current COMP-005 persistence contract has no durable deadline/timer record. Therefore v0.1 MUST NOT promise restart-safe automatic firing for validation or escalation deadlines. They are checked on startup and scheduler passes using persisted timestamps only where the owning record actually contains one; otherwise the task is held for operator review. Approval expiry is checked synchronously by COMP-005's approval guard at the attempted transition and fails closed. A future persisted deadline contract is required before claiming durable automatic timers. Re-read state and attempt before acting on any timeout. Late timeout for terminal/stale attempt is a no-op.
 
 ## 9. Dependencies and failure policy
 
@@ -214,7 +214,7 @@ ADR-006 is Proposed. Until accepted and COMP-009 implements authenticated approv
 
 Approval must bind workflow_id, task_id, attempt_id, operation, target, requester and expiry. Agent claims are not proof of approval. Recheck active attempt, binding, expiry and revocation immediately before execution. Retry/replacement requires fresh approval. If policy or approval service is unavailable or ambiguous, deny.
 
-When approval is requested before assignment, create the attempt ID first and bind the later assignment to it. While approval is pending, the protected operation and dependent step must not execute. COMP-002 never leaves WAITING_APPROVAL without COMP-005's matching approved decision guard.
+When approval is requested before assignment, COMP-005 transition_task(READY → WAITING_APPROVAL) creates the attempt and saves the pending ApprovalRecord atomically. While approval is pending, the protected operation and dependent step must not execute. COMP-002 never leaves WAITING_APPROVAL without COMP-005's matching approved decision guard.\n\nDecision protocol and crash recovery:\n1. COMP-009 authenticates the human and returns a decision bound to approval_id; COMP-002 rejects untrusted agent-supplied decisions.\n2. Call StateManager.record_approval_decision(decision). This is a durable, idempotency-sensitive write; the current implementation rejects a second decision once one exists, so COMP-002 must first read the record and treat an identical already-persisted decision as a replay, while a conflicting decision is an error.\n3. Reload task, workflow and approval. Verify task is still WAITING_APPROVAL, attempt_id and request binding match, and the decision has not expired.\n4. For approval, call transition_task to the state determined by the pre-approval history (ASSIGNED if approval preceded assignment, RUNNING if requested during execution), with expected_version and approval_id. For rejection, call transition_task(WAITING_APPROVAL → CANCELLED) with expected_version and the rejection reason; do not attempt ASSIGNED/RUNNING. Then apply ADR-003 workflow policy (normally return workflow to PLANNING or cancel/fail according to the accepted policy) through a separate explicit workflow transition.\n5. If the process crashes after step 2 and before step 4, startup recovery scans pending WAITING_APPROVAL tasks and decided ApprovalRecords, then resumes step 3–4. Replaying step 2 with the same decision is treated as already recorded; no second human decision is accepted. If task version/attempt changed, leave the decision audited and do not apply it to a different attempt; escalate for reconciliation.\n\nThe two StateManager calls are not one transaction in the current API. The durable decision record is the recovery point; the workflow/task remains WAITING_APPROVAL until the guarded transition commits. The TDD does not claim atomicity across these calls. A future StateManager API may combine decision recording and task transition if ADR review requires a single atomic boundary.
 
 The exact protected-operation taxonomy, risk levels, authentication and revocation contract remain owned by ADR-006/COMP-009 and are not invented here.
 
@@ -227,7 +227,7 @@ All messages reaching inbox have passed COMP-006 validation, but COMP-002 still 
 - TaskResult: only active attempt accepted; partial -> VALIDATING, never directly COMPLETED; invoke COMP-008 when available. Until then, label checks as structural only.
 - TaskError: classify recoverability and route through retry policy.
 - ApprovalRequestMessage: verify binding and route to approval gate; never trust payload as approval.
-- ProtocolError: record and handle by error class; authorization/schema failures are not blindly retried.
+- ProtocolError: record and handle by error class; authorization/schema failures are not blindly retried.\n- TaskCancel: agent-originated cancellation is not accepted as authority to cancel the workflow; treat it as an invalid/unexpected inbound type unless the exact schema direction explicitly permits it.\n- ApprovalResponseMessage: accept only when it matches a currently registered COMP-006 approval correlation and COMP-009-authenticated decision; it is a transport response, not by itself durable human authorization.\n- Any future/unknown message discriminator: COMP-006 schema validation must reject it before inbox delivery; if it nevertheless reaches the inbox, fail closed, log only safe metadata and do not mutate state.\n\nMessage handling is serialized per attempt by COMP-006. State-changing message IDs are passed to the same COMP-005 transition call. For non-state-changing messages, COMP-006 owns durable processed-ID marking after inbox.receive returns (as specified in its implementation); COMP-002 MUST NOT write the processed-message table directly. Thus receive may return only after its own required durable state action succeeds; COMP-006 then records the ID. If COMP-006 cannot mark it, the sender/recovery may redeliver and COMP-002's progress handling must be idempotent.
 
 For state-changing messages, pass processed_message_id to COMP-005. Non-state-changing progress deduplication must follow the existing COMP-006/COMP-005 processed-message contract and be durable before receive returns.
 
@@ -245,7 +245,7 @@ A gap is not by itself proof of agent failure.
 - submit: create workflow, enter PLANNING, obtain and validate plan, create tasks, then move to READY/RUNNING per ADR-003.
 - pause: transition to PAUSED; stop new assignments; accept and record results from already running tasks.
 - resume: restore persisted resume_state, then recheck dependencies, approvals, escalations and recovery.
-- cancel: transition to CANCELLED and include task_cancel messages in the same transaction where possible; COMP-005 cancels unfinished tasks; ignore late results.
+- cancel: before calling transition_workflow(CANCELLED), build one TaskCancel message for each active ASSIGNED/ACCEPTED/RUNNING/VALIDATING attempt and pass the complete set through that call's outbox argument. COMP-005 atomically changes workflow state, cancels unfinished task records and persists all supplied outbox messages in one UnitOfWork. This is mandatory, not “where possible”. If message construction fails, do not commit cancellation; if the outbox transaction fails, neither cancellation nor messages commit. Ignore late results after durable cancellation.
 - finalize: enter FINALIZING only when task rules permit; run final checks and aggregate; complete only after required checks pass.
 - resolve_escalation: replace via COMP-005 replace_task or fail workflow; never revive terminal failed task.
 
@@ -313,7 +313,7 @@ Use deterministic clock/ID factories, temporary SQLite databases, fake agents an
 | T-040 | Untrusted/malformed result | Cannot advance task state |
 | T-041 | Log redaction | No payload/credential leakage |
 | T-042 | Persistence failure injection | No state/message split-brain |
-| T-043 | SQLite reopen | Outbox, processed IDs, tasks and approvals preserved |
+| T-043 | SQLite reopen | Outbox, processed IDs, tasks and approvals preserved |\n| T-044 | Second process startup | Unsupported second owner is blocked by deployment guard; no concurrent dispatch |\n| T-045 | Stale runtime owner | No unsafe automatic lease takeover is claimed; operator reconciliation required |\n| T-046 | Cancel with active attempts | Every active attempt has TaskCancel in same transition_workflow outbox transaction |\n| T-047 | Cancel outbox transaction failure | Workflow/task cancellation and cancel messages all roll back |\n| T-048 | Validation/escalation timer restart | No false claim of durable timer; task is held/reconciled if deadline cannot be reconstructed |\n| T-049 | Approval decision crash window | Persisted decision is resumed after restart without accepting conflicting replay |\n| T-050 | Approval rejection | WAITING_APPROVAL task becomes CANCELLED; workflow follows explicit ADR-003 policy |\n| T-051 | Approval stale attempt/version | Decision is not applied to a replacement or changed attempt |\n| T-052 | Resource reservation before dispatch | No assignment dispatch occurs before reservation promotion |\n| T-053 | Resource conflict recovery | Conflicting active attempts block dispatch and expose operator reconciliation path |\n| T-054 | Retry scheduler fairness | Each task evaluated once per pass; bounded pass yields; no busy spin |\n| T-055 | RETRY_PENDING restart | Durable retry-pending task is re-evaluated after recovery |\n| T-056 | Duplicate progress | COMP-006 marks processed ID after successful idempotent inbox handling |\n| T-057 | Unknown message kind | Rejected before state mutation |
 
 Quality gates: Ruff lint/format, strict mypy, pytest on Python 3.12 and 3.13, package build and installed-wheel check. All ORCH-INV invariants require direct coverage.
 
@@ -327,7 +327,7 @@ Quality gates: Ruff lint/format, strict mypy, pytest on Python 3.12 and 3.13, pa
 | ORCH-DEC-004 | Retry occurs on a later scheduler tick | Avoid recursive tight loops; durable backoff deferred |
 | ORCH-DEC-005 | Approval is fail-closed until ADR-006/COMP-009 accepted | Proposed policy is not final authorization |
 | ORCH-DEC-006 | ASSIGNED and ACCEPTED remain distinct | Matches ADR-003 and ack semantics |
-| ORCH-DEC-007 | Existing max_concurrent_tasks is the cap | Default 4; avoids duplicate setting |
+| ORCH-DEC-007 | Existing max_concurrent_tasks is the cap | Default 4; avoids duplicate setting |\n| ORCH-DEC-008 | No runtime lease is claimed in v0.1 | Single-process-per-database is a deployment precondition; durable lease is future work |\n| ORCH-DEC-009 | Cancellation notifications are transactionally mandatory | TaskCancel messages are included in transition_workflow outbox |\n| ORCH-DEC-010 | COMP-006 owns non-state-changing processed IDs | COMP-002 does not access storage directly |
 
 ## 18. Open decisions and blockers
 
@@ -341,7 +341,7 @@ Quality gates: Ruff lint/format, strict mypy, pytest on Python 3.12 and 3.13, pa
 | ORCH-OPEN-006 | Runtime lease/stale-owner recovery | Specify and test before production startup |
 | ORCH-OPEN-007 | Durable retry backoff | Future persisted delayed-work contract |
 | ORCH-OPEN-008 | Multi-process resource locks | Future ADR with leases/fencing |
-| ORCH-OPEN-009 | Durable progress deduplication path | Confirm COMP-006/COMP-005 contract |
+| ORCH-OPEN-009 | Durable progress deduplication path | Confirmed: COMP-006 marks processed IDs after successful inbox return; COMP-002 must be idempotent |\n| ORCH-OPEN-010 | Durable validation/escalation deadlines | Add persisted deadline contract before restart-safe automatic timers |\n| ORCH-OPEN-011 | Durable single-process runtime lease | Required before multi-process support; v0.1 uses deployment-enforced singleton |\n| ORCH-OPEN-012 | Atomic approval decision + task transition | Current two-call recovery protocol is specified; consider a combined StateManager API in future ADR |
 
 ## 19. Implementation sequence
 
