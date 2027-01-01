@@ -10,7 +10,7 @@ SequencedMessage = TaskProgress | TaskResult | TaskError
 
 @dataclass
 class Attempt:
-    """Held in memory only (CL-DEC-001)."""
+    """Runtime synchronization state; sequence cursor and held messages are stored durably."""
 
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     expected: int = 1
