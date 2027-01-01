@@ -211,6 +211,29 @@ def test_approval_before_assignment(tmp_path: Path) -> None:
     run(tmp_path, scenario)
 
 
+def test_approval_decision_exact_replay_is_idempotent_and_conflict_rejected(
+    tmp_path: Path,
+) -> None:
+    async def scenario(world: World) -> None:
+        await world.running()
+        await world.move(TS.READY)
+        await world.move(TS.WAITING_APPROVAL, attempt_id="A1", approval=approval("A1"))
+
+        original = await world.manager.record_approval_decision(decision("approved"))
+        assert await world.manager.get_approval("P1") == original
+
+        replayed = await world.manager.record_approval_decision(decision("approved"))
+        assert replayed == original
+
+        with pytest.raises(GuardFailedError, match="different decision"):
+            await world.manager.record_approval_decision(decision("rejected"))
+
+        # A conflicting replay must not overwrite the original durable decision.
+        assert await world.manager.get_approval("P1") == original
+
+    run(tmp_path, scenario)
+
+
 def test_an_old_approval_cannot_be_reused(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
         await world.running()
