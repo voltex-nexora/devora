@@ -207,11 +207,25 @@ class StateManager:
                 await self._record_rejection(event(current, False, error.message))
             raise
 
+    async def get_approval(self, approval_id: str) -> ApprovalRecord:
+        """Return the persisted approval record without exposing the storage layer."""
+        async with self._storage.transaction() as unit:
+            return await unit.get_approval(approval_id)
+
     async def record_approval_decision(self, decision: ApprovalDecision) -> ApprovalRecord:
-        """Store the decision for a pending request. The approver is authenticated by COMP-009."""
+        """Persist a decision; an exact replay returns the stored record.
+
+        Conflicting decisions for an already-decided approval are rejected.
+        The approver is authenticated by COMP-009.
+        """
         async with self._storage.transaction() as unit:
             record = await unit.get_approval(decision.approval_id)
-            guards.require(record.decision is None, "approval is already decided")
+            if record.decision is not None:
+                guards.require(
+                    record.decision == decision,
+                    "approval is already decided with a different decision",
+                )
+                return record
             task = await unit.get_task(record.task_id)
             guards.require(
                 task.status is TaskState.WAITING_APPROVAL and task.attempt_id == record.attempt_id,

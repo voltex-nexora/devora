@@ -41,7 +41,8 @@ COMP-005 depends on COMP-001 only. No new runtime dependency is needed: SQLite c
 | `transition_workflow` | New workflow record, or an error |
 | `transition_task` | New task record, or an error |
 | `replace_task` | Records `replaced_by` and moves dependents to the new task |
-| `record_approval_decision` | Stored decision for a pending request |
+| `get_approval` | Read the persisted approval record by `approval_id` without exposing storage internals |
+| `record_approval_decision` | Persist a decision; an exact replay returns the stored record, while a conflicting replay is rejected |
 
 An approval request is saved by the transition into `WAITING_APPROVAL`, in the same transaction.
 
@@ -80,7 +81,7 @@ The concurrency limit, agent selection, and resource conflicts are scheduling de
 
 - `workflow_id`, `task_id`, and `created_at` never change.
 - A terminal record accepts no further state change. The only exception is setting `replaced_by` once.
-- An approval record can gain a decision once. Its request, including `requested_by`, and its binding fields never change.
+- An approval record can gain one decision. Repeating the exact same decision is idempotent and returns the persisted record; a different decision is rejected. Its request, including `requested_by`, and its binding fields never change.
 - Audit events are append-only.
 - Version history: each accepted change also stores the full new record in a history table.
 
@@ -110,6 +111,7 @@ After a restart, COMP-002 uses `list_unfinished_workflows`, `list_tasks`, `list_
 
 - Every pair of states: listed transitions pass, all others are rejected.
 - Each guard, both passing and failing.
+- Approval decision recovery: exact replay returns the original record; conflicting replay is rejected without changing the stored decision.
 - Two writers on one record: exactly one succeeds.
 - A crash before commit leaves no partial change.
 - Rejected transitions are audited.
