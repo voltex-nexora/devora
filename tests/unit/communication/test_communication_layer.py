@@ -317,6 +317,10 @@ def test_messages_are_released_in_order(tmp_path: Path) -> None:
         await world.channel.send(progress(3))
         await world.channel.send(progress(2))
         assert world.inbox.received == []
+        await world.layer.close()
+        world.layer = world.new_layer()
+        world.channel = world.layer.register(world.coder)
+        await world.layer.recover_pending()
         await world.channel.send(progress(1))
         await world.layer.wait_idle()
         assert world.inbox.received == ["M-1", "M-2", "M-3"]
@@ -331,6 +335,10 @@ def test_an_unfilled_gap_is_reported(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
         await world.assign()
         await world.channel.send(progress(2))
+        await world.layer.close()
+        world.layer = world.new_layer()
+        world.channel = world.layer.register(world.coder)
+        await world.layer.recover_pending()
         await world.layer.wait_idle()
         assert world.inbox.events == ["gap 1"] and world.inbox.received == []
 
