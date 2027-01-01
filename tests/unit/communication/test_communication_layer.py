@@ -309,8 +309,6 @@ def test_duplicates_are_dropped_also_after_restart(tmp_path: Path) -> None:
     run(tmp_path, scenario)
 
 
-
-
 def test_sqlite_v1_schema_migrates_for_ordering_state(tmp_path: Path) -> None:
     path = tmp_path / "legacy.db"
     connection = sqlite3.connect(path)
@@ -330,6 +328,7 @@ def test_sqlite_v1_schema_migrates_for_ordering_state(tmp_path: Path) -> None:
         asyncio.run(scenario())
     finally:
         storage.close()
+
 
 def test_failed_processing_is_not_marked(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
