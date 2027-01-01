@@ -7,7 +7,7 @@
 
 ## Summary
 
-The in-process Communication Layer is implemented. Durable ordering recovery has since been added and is awaiting final CI verification. The component is not yet ready for final acceptance; unresolved ADR conformance and integration gaps remain.
+The in-process Communication Layer and durable ordering recovery are implemented. CI passed on commit `3778f8c7abadf2494b2ef46546c85931c6016a9f` (Python 3.12, Python 3.13, schema validation, tests, and wheel build). The component is not yet ready for final acceptance; unresolved ADR conformance and integration gaps remain.
 
 ## Verified implementation
 
@@ -15,9 +15,11 @@ The in-process Communication Layer is implemented. Durable ordering recovery has
 - Incoming message size, sender, registry, protocol-version, schema, task, and attempt checks.
 - Processed-message deduplication backed by the State Manager storage.
 - Per-attempt sequence ordering and sequence-gap notification.
+- Durable SQLite storage for expected sequence cursors and held messages, with schema-v1-to-v2 migration.
+- Startup recovery that revalidates the sender and active attempt, discarding held messages for cancelled or stale attempts.
 - Outbox dispatch, assignment acknowledgement, execution, cancellation, and approval-response routing.
 - Acknowledgement and execution timeout notification.
-- Tests cover the above behaviors, including duplicate delivery after a new layer instance is created.
+- Tests cover the above behaviors, including SQLite database reopen, held-message recovery, cancelled-attempt recovery, and schema migration.
 
 ## Findings and required follow-up
 
@@ -41,16 +43,16 @@ The implementation exposes acknowledgement and execution timeouts. ADR-002 secti
 **Severity:** High  
 The current unit tests use a test inbox and directory. They do not establish production integration with COMP-002's Orchestrator inbox, COMP-003's Agent Directory, and COMP-009's approval flow. Add integration tests using the actual component adapters when available, including approval authorization and cancellation races.
 
-### AUD-006-006 — Independent review and fresh validation are outstanding
+### AUD-006-006 — Independent review is outstanding
 **Severity:** Medium  
-PR #20 has no submitted reviews. The initial audit commit passed CI. The new persistence implementation requires a fresh final-head CI pass. Require an independent reviewer for `layer.py` and `validation.py`, then rerun the full CI matrix on the final head SHA.
+PR #20 has no submitted independent reviews. CI passed on commit `3778f8c7abadf2494b2ef46546c85931c6016a9f`, including Python 3.12, Python 3.13, schema validation, tests, and wheel build. A reviewer is still required for `layer.py` and `validation.py`. Require an independent reviewer for `layer.py` and `validation.py`, then rerun the full CI matrix on the final head SHA.
 
 ## Progress update (2027-01-01)
 
 - The stale ADR-002 implementation-status statement has been corrected without changing the accepted protocol requirements.
 - The TDD now records that implementation choices do not amend ADR-002 by themselves.
 - Ordering cursor and held messages are persisted in SQLite; startup recovery and database-reopen tests have been added. The Orchestrator must call `recover_pending()` at startup.
-- The latest CI run is still being verified; do not treat the new persistence work as passed until both Python jobs complete successfully.
+- CI passed on commit `3778f8c7abadf2494b2ef46546c85931c6016a9f` across both supported Python versions and the package build.
 
 ## Acceptance gate
 
@@ -59,7 +61,7 @@ COMP-006 should remain **Implemented — Review Pending**, not Completed, until:
 2. Timeout-scope requirements are reconciled with ADR-002.
 3. The COMP-002 startup path calls `recover_pending()` and integration tests cover real COMP-002/003/009 boundaries (these components are not yet implemented in this branch).
 4. An independent review is completed.
-5. CI passes on the final commit.
+5. CI passes on the final commit after all remaining changes.
 6. The project owner accepts the TDD and implementation.
 
 ## Scope boundary
