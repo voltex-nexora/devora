@@ -117,7 +117,7 @@ class CommunicationLayer:
             await self._flush(attempt, message)
             self._watch_gap(attempt, message)
 
-    async def _flush(self, attempt: Attempt, current: SequencedMessage) -> None:
+    async def _flush(self, attempt: Attempt, current: SequencedMessage | None) -> None:
         while message := attempt.held.get(attempt.expected):
             try:
                 if not await self._is_processed(message.message_id):
@@ -125,13 +125,13 @@ class CommunicationLayer:
             except Exception:
                 if message is current:
                     del attempt.held[attempt.expected]  # the sender sees the error and retries
-                    await self._save_attempt(current.task_id, current.attempt_id, attempt)
+                    await self._save_attempt(message.task_id, message.attempt_id, attempt)
                     raise
                 _LOG.exception("held message not delivered")
                 return
             del attempt.held[attempt.expected]
             attempt.expected += 1
-            await self._save_attempt(current.task_id, current.attempt_id, attempt)
+            await self._save_attempt(message.task_id, message.attempt_id, attempt)
 
     def _watch_gap(self, attempt: Attempt, message: SequencedMessage) -> None:
         if attempt.gap_timer is not None:
@@ -200,7 +200,7 @@ class CommunicationLayer:
             sample = min(attempt.held.values(), key=lambda item: item.sequence_number)
             async with attempt.lock:
                 if expected in attempt.held:
-                    await self._flush(attempt, sample)
+                    await self._flush(attempt, None)
                 self._watch_gap(attempt, sample)
 
     async def _deliver(self, message: Message) -> None:
