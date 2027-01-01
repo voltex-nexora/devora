@@ -64,9 +64,7 @@ def test_conflicting_multi_resource_reservation_is_atomic() -> None:
         manager = ResourceLockManager()
 
         assert await manager.reserve("attempt-1", ("file:shared.py",))
-        assert not await manager.reserve(
-            "attempt-2", ("branch:must-not-leak", "file:shared.py")
-        )
+        assert not await manager.reserve("attempt-2", ("branch:must-not-leak", "file:shared.py"))
         assert await manager.reserve("attempt-3", ("branch:must-not-leak",))
 
     asyncio.run(scenario())
