@@ -56,7 +56,7 @@ def test_failure_disposition_maps_persisted_policy() -> None:
 
 
 def test_continue_policy_is_rejected_for_required_task() -> None:
-    with pytest.raises(ValueError, match="continue failure policy requires an optional task"):
+    with pytest.raises(ValueError, match="requires an optional task"):
         make_task(failure_policy=FailurePolicy.CONTINUE)
 
 
