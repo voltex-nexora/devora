@@ -220,14 +220,12 @@ When approval is requested before assignment, COMP-005 transition_task(READY →
 
 Decision protocol and crash recovery:
 1. COMP-009 authenticates the human and returns a decision bound to approval_id; COMP-002 rejects untrusted agent-supplied decisions.
-2. Call StateManager.record_approval_decision(decision). This is a durable, idempotency-sensitive write; the current implementation rejects a second decision once one exists, so COMP-002 must first read the record and treat an identical already-persisted decision as a replay, while a conflicting decision is an error.
+2. Read the persisted record with StateManager.get_approval(approval_id). Verify its workflow/task/attempt binding. If no decision is stored, call StateManager.record_approval_decision(decision). If the exact same decision is already stored, treat it as an idempotent replay and continue; if a different decision is stored, reject the conflict. The StateManager returns the persisted ApprovalRecord for an exact replay.
 3. Reload task, workflow and approval. Verify task is still WAITING_APPROVAL, attempt_id and request binding match, and the decision has not expired.
 4. For approval, call transition_task to the state determined by the pre-approval history (ASSIGNED if approval preceded assignment, RUNNING if requested during execution), with expected_version and approval_id. For rejection, call transition_task(WAITING_APPROVAL → CANCELLED) with expected_version and the rejection reason; do not attempt ASSIGNED/RUNNING. Then apply ADR-003 workflow policy (normally return workflow to PLANNING or cancel/fail according to the accepted policy) through a separate explicit workflow transition.
 5. If the process crashes after step 2 and before step 4, startup recovery scans pending WAITING_APPROVAL tasks and decided ApprovalRecords, then resumes step 3–4. Replaying step 2 with the same decision is treated as already recorded; no second human decision is accepted. If task version/attempt changed, leave the decision audited and do not apply it to a different attempt; escalate for reconciliation.
 
-The two StateManager calls are not one transaction in the current API. More importantly, the current public StateManager API exposes no read operation for an ApprovalRecord and record_approval_decision rejects every second write once a decision exists. COMP-002 MUST NOT open a UnitOfWork or access storage directly to work around that ownership boundary. Therefore a crash after the decision write but before the task transition cannot currently be replayed safely by COMP-002: it MUST leave the task in WAITING_APPROVAL, keep protected execution blocked, and surface an operator-visible APPROVAL_RECOVERY_BLOCKED condition. It MUST NOT blindly call record_approval_decision again or claim identical-decision replay is supported.
-
-Before implementation can claim automatic approval crash recovery, COMP-005 must expose a supported StateManager read/reconciliation contract that returns the persisted ApprovalRecord for approval_id (including its decision and task/attempt binding), and define idempotent handling of an identical decision while rejecting a conflicting one. This is a required cross-component API change and implementation blocker, not an assumed existing capability. The task transition remains a separate guarded call unless a future COMP-005 contract explicitly makes the decision write and transition atomic.
+The decision write and task transition are separate StateManager transactions; the API does not claim they are atomic. If the process crashes after the decision is persisted but before the task transition, recovery calls get_approval(approval_id), verifies the persisted binding and decision, then resumes the guarded task transition without requiring a second human decision or rewriting the decision. If the decision is absent, recovery waits for the decision; if it conflicts with the incoming replay or the task/attempt binding has changed, recovery leaves protected execution blocked and surfaces APPROVAL_RECOVERY_BLOCKED for reconciliation. COMP-002 MUST NOT open a UnitOfWork or access storage directly.
 
 The exact protected-operation taxonomy, risk levels, authentication and revocation contract remain owned by ADR-006/COMP-009 and are not invented here.
 
@@ -337,7 +335,7 @@ Use deterministic clock/ID factories, temporary SQLite databases, fake agents an
 | T-046 | Cancel with active attempts | Every active attempt has TaskCancel in same transition_workflow outbox transaction |
 | T-047 | Cancel outbox transaction failure | Workflow/task cancellation and cancel messages all roll back |
 | T-048 | Validation/escalation timer restart | No false claim of durable timer; task is held/reconciled if deadline cannot be reconstructed |
-| T-049 | Approval decision crash window | Until COMP-005 exposes the required read/idempotency contract, recovery blocks protected execution and surfaces APPROVAL_RECOVERY_BLOCKED; no blind replay |
+| T-049 | Approval decision crash window | Recovery reads the persisted ApprovalRecord; exact decision replay resumes the guarded task transition, absent decision waits, conflicting decision/binding blocks protected execution |
 | T-050 | Approval rejection | WAITING_APPROVAL task becomes CANCELLED; workflow follows explicit ADR-003 policy |
 | T-051 | Approval stale attempt/version | Decision is not applied to a replacement or changed attempt |
 | T-052 | Resource reservation before dispatch | No assignment dispatch occurs before reservation promotion |
@@ -379,11 +377,11 @@ Quality gates: Ruff lint/format, strict mypy, pytest on Python 3.12 and 3.13, pa
 | ORCH-OPEN-009 | Durable progress deduplication path | Confirmed: COMP-006 marks processed IDs after successful inbox return; COMP-002 must be idempotent |
 | ORCH-OPEN-010 | Durable validation/escalation deadlines | Add persisted deadline contract before restart-safe automatic timers |
 | ORCH-OPEN-011 | Durable single-process runtime lease | Required before multi-process support; v0.1 uses deployment-enforced singleton |
-| ORCH-OPEN-012 | Approval decision read/idempotency contract | COMP-005 must expose persisted decision read/reconciliation and identical-decision idempotency before automatic crash recovery; blocking for implementation |
+| ORCH-OPEN-012 | Approval decision read/idempotency contract | Resolved by COMP-005 StateManager.get_approval and exact-decision idempotent replay; conflicting decisions are rejected |
 
 ## 19. Implementation sequence
 
-1. Resolve COMP-003/004/007/009 interface blockers, COMP-005 approval decision read/idempotency contract, and runtime lease design.
+1. Resolve COMP-003/004/007/009 interface blockers and runtime lease design; COMP-005 approval decision read/idempotency contract is implemented.
 2. Implement pure dependency, eligibility, retry, approval and failure-policy functions.
 3. Implement resource admission and deterministic scheduler tests.
 4. Implement attempt lifecycle and atomic state/outbox transitions.
