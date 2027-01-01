@@ -51,6 +51,9 @@ class CommunicationLayer:
         self._handlers: dict[str, AgentHandler] = {}
         self._channels: dict[str, BoundChannel] = {}
         self._attempts: dict[AttemptKey, Attempt] = {}
+        # Process-local guard against starting the same attempt twice in one
+        # lifetime. After restart, a still-pending assignment may run again
+        # (at-least-once delivery); agents must treat attempt_id as idempotent.
         self._started: set[AttemptKey] = set()
         self._approvals: dict[tuple[str, str], asyncio.Future[ApprovalResponseMessage]] = {}
         self._approval_tasks: dict[tuple[str, str], str] = {}
@@ -127,7 +130,17 @@ class CommunicationLayer:
                     del attempt.held[attempt.expected]  # the sender sees the error and retries
                     await self._save_attempt(message.task_id, message.attempt_id, attempt)
                     raise
-                _LOG.exception("held message not delivered")
+                # A previously held message failed. Stop flushing so the sequence
+                # does not skip; the Orchestrator must recover (e.g. via SEQUENCE_GAP
+                # or manual intervention). The failing message remains held.
+                _LOG.exception(
+                    "held message not delivered; sequence paused",
+                    extra={
+                        "task_id": message.task_id,
+                        "attempt_id": message.attempt_id,
+                        "sequence_number": message.sequence_number,
+                    },
+                )
                 return
             del attempt.held[attempt.expected]
             attempt.expected += 1
@@ -253,13 +266,18 @@ class CommunicationLayer:
         if isinstance(message, TaskAssignment):
             key = (message.task_id, message.attempt_id)
             if not await self._is_current(message):
+                # Attempt is no longer assigned (cancelled, replaced, or superseded).
+                # Drop it from the outbox so it is not retried forever.
                 self._log(message, "ignored: attempt is no longer assigned")
-            elif key not in self._started:
-                self._started.add(key)
-                self._spawn(self._run_attempt(handler, message))
-                return  # marked dispatched once the acknowledgement is settled
-            else:
+                await self._mark_dispatched(message)
                 return
+            if key in self._started:
+                # Already started in this process; leave it pending only if a
+                # previous run crashed before mark_dispatched. At-least-once.
+                return
+            self._started.add(key)
+            self._spawn(self._run_attempt(handler, message))
+            return  # marked dispatched once the acknowledgement is settled
         if isinstance(message, TaskCancel):
             self._abandon_approvals(message.task_id)
             try:
