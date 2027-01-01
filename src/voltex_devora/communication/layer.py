@@ -198,6 +198,27 @@ class CommunicationLayer:
             if not attempt.held:
                 continue
             sample = min(attempt.held.values(), key=lambda item: item.sequence_number)
+            try:
+                _, cancelled = await check_incoming(
+                    sample.model_dump_json(),
+                    sample.sender,
+                    directory=self._directory,
+                    storage=self._storage,
+                    max_bytes=self._max_bytes,
+                )
+            except Rejected as rejection:
+                self._log(sample, f"recovery rejected: {rejection.code}")
+                cancelled = True
+            if cancelled:
+                self._log(sample, "ignored: task cancelled or assignment no longer valid")
+                self._abandon_approvals(sample.task_id)
+                async with attempt.lock:
+                    attempt.held.clear()
+                    if attempt.gap_timer is not None:
+                        attempt.gap_timer.cancel()
+                        attempt.gap_timer = None
+                    await self._save_attempt(task_id, attempt_id, attempt)
+                continue
             async with attempt.lock:
                 if expected in attempt.held:
                     await self._flush(attempt, None)
