@@ -1,12 +1,23 @@
-"""Retry eligibility policy tests for COMP-002."""
+"""Retry and failure-policy decisions for COMP-002."""
 
 import pytest
 
 from voltex_devora.core.models import ExpectedOutput, Task, TaskState, WorkflowState
-from voltex_devora.orchestrator.policies import can_retry
+from voltex_devora.core.models.task import FailurePolicy
+from voltex_devora.orchestrator.policies import (
+    FailureDisposition,
+    can_retry,
+    failure_disposition,
+)
 
 
-def make_task(*, status: TaskState = TaskState.RUNNING, retry_count: int = 0) -> Task:
+def make_task(
+    *,
+    status: TaskState = TaskState.RUNNING,
+    retry_count: int = 0,
+    failure_policy: FailurePolicy = FailurePolicy.FAIL_WORKFLOW,
+    optional: bool = False,
+) -> Task:
     active = status in {
         TaskState.ASSIGNED,
         TaskState.ACCEPTED,
@@ -25,7 +36,28 @@ def make_task(*, status: TaskState = TaskState.RUNNING, retry_count: int = 0) ->
         retry_count=retry_count,
         attempt_id="attempt-1" if active else None,
         assigned_agent="AG-01" if active else None,
+        failure_policy=failure_policy,
+        optional=optional,
     )
+
+
+def test_failure_disposition_maps_persisted_policy() -> None:
+    assert failure_disposition(make_task()) is FailureDisposition.ESCALATE
+    assert (
+        failure_disposition(make_task(failure_policy=FailurePolicy.REPLAN))
+        is FailureDisposition.REPLAN
+    )
+    assert (
+        failure_disposition(
+            make_task(failure_policy=FailurePolicy.CONTINUE, optional=True)
+        )
+        is FailureDisposition.CONTINUE
+    )
+
+
+def test_continue_policy_is_rejected_for_required_task() -> None:
+    with pytest.raises(ValueError, match="continue failure policy requires an optional task"):
+        make_task(failure_policy=FailurePolicy.CONTINUE)
 
 
 def test_retry_requires_every_safety_gate() -> None:
