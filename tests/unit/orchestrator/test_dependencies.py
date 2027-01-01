@@ -16,7 +16,15 @@ def make_task(
     dependencies: tuple[str, ...] = (),
     priority: Priority = Priority.NORMAL,
 ) -> Task:
-    has_attempt = status in {TaskState.ASSIGNED, TaskState.ACCEPTED, TaskState.RUNNING, TaskState.VALIDATING, TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELLED}
+    has_attempt = status in {
+        TaskState.ASSIGNED,
+        TaskState.ACCEPTED,
+        TaskState.RUNNING,
+        TaskState.VALIDATING,
+        TaskState.COMPLETED,
+        TaskState.FAILED,
+        TaskState.CANCELLED,
+    }
     return Task(
         task_id=task_id,
         workflow_id="W1",
