@@ -10,12 +10,12 @@
 
 COMP-002 is the central workflow control plane. It accepts workflow requests, coordinates planning and task creation, schedules eligible tasks, processes agent events, applies retry and failure policy, coordinates approvals, and recovers unfinished workflows.
 
-This design is based on the repository main branch at commit 2cda724d96a59647063960ce0df3ef1b4d34be53. The repository currently contains COMP-001 contracts, COMP-005 State Manager, and COMP-006 Communication Layer; COMP-002 source and TDD do not yet exist.
+This design is based on the repository main branch at commit 46845cb9d8b8ffee25ef7f75018ab9edc60dfc10 (including the merged COMP-005 approval replay API). The repository currently contains COMP-001 contracts, COMP-005 State Manager, and COMP-006 Communication Layer; COMP-002 source and TDD do not yet exist.
 
 Verified existing contracts:
 - Public Orchestrator Protocol: submit, get_workflow, list_tasks, pause, resume, cancel, decide_approval, resolve_escalation.
 - Storage and UnitOfWork Protocols are owned by COMP-001 and implemented by COMP-005.
-- COMP-005 is the only writer of workflow/task state; transitions accept expected_version, optional outbox messages, and processed_message_id.
+- COMP-005 is the only writer of workflow/task state; transitions accept expected_version, optional outbox messages, and processed_message_id. StateManager.get_approval reads persisted approval records; record_approval_decision returns an exact replay and rejects conflicting decisions.
 - COMP-006 implements OrchestratorInbox callbacks: receive, on_timeout, on_agent_failure, on_sequence_gap.
 - Settings already provides max_concurrent_tasks (default 4), max_retries (default 3), acknowledgement/execution/validation/approval/escalation/sequence-gap timeouts.
 - Task resources are normalized file, branch, env, or config ResourceRef values.
@@ -306,7 +306,7 @@ Use deterministic clock/ID factories, temporary SQLite databases, fake agents an
 | T-019 | Duplicate state-changing message | One transition only |
 | T-020 | Retry limit | Exhaustion fails/escalates |
 | T-021 | Fresh attempt ID | Retry ID differs from all prior IDs |
-| T-022 | Partial result | Never directly COMPLETED |
+| T-022 | Completed/partial result | Both enter VALIDATING; neither transitions directly to COMPLETED |
 | T-023 | Late timeout | Stale/terminal attempt unchanged |
 | T-024 | Ack and execution timeout | Current attempt policy only; inspect effects |
 | T-025 | Filled sequence gap | Ordered processing resumes |
@@ -314,7 +314,6 @@ Use deterministic clock/ID factories, temporary SQLite databases, fake agents an
 | T-027 | Approval before assignment | No assignment before matching approval |
 | T-028 | Approval during execution | Protected step held |
 | T-029 | Expired/rejected approval | Protected operation never executes; rejected/expired task is cancelled and ADR-003 workflow policy is applied |
-| T-058 | Pending approval timeout across restart | Deadline reconstructed from ApprovalRecord.created_at + approval_timeout_seconds; overdue task is cancelled once and workflow follows ADR-003 rejection policy |
 | T-030 | Wrong binding/replay | Decision rejected |
 | T-031 | Approval service unavailable | Fail closed |
 | T-032 | Pause/resume | No new work while paused; resume guards checked |
@@ -324,13 +323,13 @@ Use deterministic clock/ID factories, temporary SQLite databases, fake agents an
 | T-036 | Optional continue | Workflow may complete and reports failure |
 | T-037 | Required continue | Rejected |
 | T-038 | Concurrent version conflict | Decision recomputed; no duplicate outbox |
-| T-039 | Lease reconstruction conflict | Recovery fails closed |
+| T-039 | Resource reservation reconstruction conflict | Recovery fails closed for conflicting admission domains |
 | T-040 | Untrusted/malformed result | Cannot advance task state |
 | T-041 | Log redaction | No payload/credential leakage |
 | T-042 | Persistence failure injection | No state/message split-brain |
 | T-043 | SQLite reopen | Outbox, processed IDs, tasks and approvals preserved |
 | T-044 | Deployment singleton policy | Deployment configuration starts only one orchestrator process per database; application-level lease enforcement is not claimed |
-| T-045 | Stale runtime owner | No unsafe automatic lease takeover is claimed; operator reconciliation required |
+| T-045 | Second orchestrator process targets the same database | Unsupported in v0.1; deployment singleton precondition prevents startup |
 | T-046 | Cancel with active attempts | Every active attempt has TaskCancel in same transition_workflow outbox transaction |
 | T-047 | Cancel outbox transaction failure | Workflow/task cancellation and cancel messages all roll back |
 | T-048 | Validation/escalation timer restart | No false claim of durable timer; task is held/reconciled if deadline cannot be reconstructed |
@@ -341,8 +340,9 @@ Use deterministic clock/ID factories, temporary SQLite databases, fake agents an
 | T-053 | Resource conflict recovery | Conflicting active attempts block dispatch and expose operator reconciliation path |
 | T-054 | Retry scheduler fairness | Each task evaluated once per pass; bounded pass yields; no busy spin |
 | T-055 | RETRY_PENDING restart | Durable retry-pending task is re-evaluated after recovery |
-| T-056 | Crash after inbox return before processed mark | Redelivery is safe because COMP-002 non-state-changing handling is idempotent; COMP-006 marks only after receive returns |
+| T-056 | Crash after inbox return before processed mark | No workflow/task state corruption; redelivery may duplicate best-effort progress telemetry until COMP-010 sink deduplication exists; COMP-006 marks only after receive returns |
 | T-057 | Unknown message kind | Rejected before state mutation |
+| T-058 | Pending approval timeout across restart | Deadline reconstructed from ApprovalRecord.created_at + approval_timeout_seconds; overdue task is cancelled once and workflow follows ADR-003 rejection policy |
 
 Quality gates: Ruff lint/format, strict mypy, pytest on Python 3.12 and 3.13, package build and installed-wheel check. All ORCH-INV invariants require direct coverage.
 
@@ -370,10 +370,10 @@ Quality gates: Ruff lint/format, strict mypy, pytest on Python 3.12 and 3.13, pa
 | ORCH-OPEN-003 | Side-effect inspection and idempotency after timeout | COMP-007 TDD; required before automatic retry |
 | ORCH-OPEN-004 | Semantic verification and evidence contract | COMP-008 TDD; structural-only until available |
 | ORCH-OPEN-005 | Approval authentication, revocation and policy | ADR-006 acceptance and COMP-009 TDD |
-| ORCH-OPEN-006 | Runtime lease/stale-owner recovery | Specify and test before production startup |
+| ORCH-OPEN-006 | Runtime lease/stale-owner recovery | Specify and test before multi-process or multi-instance production operation; not a v0.1 single-process prerequisite |
 | ORCH-OPEN-007 | Durable retry backoff | Future persisted delayed-work contract |
 | ORCH-OPEN-008 | Multi-process resource locks | Future ADR with leases/fencing |
-| ORCH-OPEN-009 | Durable progress deduplication path | Confirmed: COMP-006 marks processed IDs after successful inbox return; COMP-002 must be idempotent |
+| ORCH-OPEN-009 | Non-state-changing processed-ID ordering | COMP-006 marks after inbox return; a crash in between can redeliver, so duplicate progress telemetry is explicitly allowed until ORCH-OPEN-013 is resolved |
 | ORCH-OPEN-010 | Durable validation/escalation deadlines | Add persisted deadline contract before restart-safe automatic timers |
 | ORCH-OPEN-011 | Durable single-process runtime lease | Required before multi-process support; v0.1 uses deployment-enforced singleton |
 | ORCH-OPEN-012 | Approval decision read/idempotency contract | Resolved by COMP-005 StateManager.get_approval and exact-decision idempotent replay; conflicting decisions are rejected |
@@ -381,7 +381,7 @@ Quality gates: Ruff lint/format, strict mypy, pytest on Python 3.12 and 3.13, pa
 
 ## 19. Implementation sequence
 
-1. Resolve COMP-003/004/007/009 interface blockers and runtime lease design; COMP-005 approval decision read/idempotency contract is implemented.
+1. Resolve COMP-003/004/007/009 adapter contracts and failure semantics; enforce the single-process-per-database deployment precondition. Runtime lease/fencing is deferred until multi-process support. COMP-005 approval decision read/idempotency is implemented.
 2. Implement pure dependency, eligibility, retry, approval and failure-policy functions.
 3. Implement resource admission and deterministic scheduler tests.
 4. Implement attempt lifecycle and atomic state/outbox transitions.
