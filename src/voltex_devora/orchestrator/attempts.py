@@ -2,8 +2,8 @@
 
 import asyncio
 from collections.abc import Callable, Iterable
-from typing import Protocol
 from datetime import UTC, datetime
+from typing import Protocol
 
 from voltex_devora.core.models.message import TaskAssignment, TaskAssignmentPayload
 from voltex_devora.core.models.states import TaskState, WorkflowState
