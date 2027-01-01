@@ -7,7 +7,7 @@
 
 ## Summary
 
-The in-process Communication Layer is implemented and its existing CI run is green. The current implementation is not yet ready for final acceptance. The gaps below must remain visible rather than being represented as completed work.
+The in-process Communication Layer is implemented. Durable ordering recovery has since been added and is awaiting final CI verification. The component is not yet ready for final acceptance; unresolved ADR conformance and integration gaps remain.
 
 ## Verified implementation
 
@@ -22,16 +22,16 @@ The in-process Communication Layer is implemented and its existing CI run is gre
 ## Findings and required follow-up
 
 ### AUD-006-001 — ADR-002 implementation status is stale
-**Severity:** High  
-ADR-002 section 21.1 and section 23 still say that the Communication Layer has not been built and that only message contracts are implemented. This contradicts the code and the COMP-006 TDD. Update the ADR through a documented revision after the project owner accepts the implementation-status change. Do not change the ADR's accepted decision status as a side effect.
+**Severity:** Resolved  
+ADR-002 section 21.1 and section 23 now accurately record that the initial COMP-006 implementation exists and that conformance and acceptance remain pending. The accepted protocol requirements and decision status were not changed.
 
 ### AUD-006-002 — Duplicate outcome semantics differ from ADR-002
 **Severity:** High  
 ADR-002 section 12.2 requires returning or preserving the previous processing outcome where appropriate. The implementation drops duplicate messages and logs them; it does not persist or replay a prior outcome. The TDD records this as CL-DEC-004, but that implementation choice is not yet reconciled with the accepted ADR. Either implement outcome replay or obtain and record an explicit ADR amendment before acceptance.
 
 ### AUD-006-003 — Ordering state is process-local
-**Severity:** High  
-Per-attempt expected sequence numbers and held messages live in memory. A restart loses this state. The TDD records CL-DEC-001, but ADR-002 requires persisted deduplication and recoverable incomplete processing. Restart recovery for ordering gaps and held messages needs an explicit, tested recovery contract; the current behavior must not be described as durable ordering.
+**Severity:** Resolved in implementation; startup integration pending  
+Per-attempt expected sequence numbers and held messages are now persisted in SQLite. `CommunicationLayer.recover_pending()` restores held messages and resumes gap timers after restart. Tests reopen the SQLite database between deliveries. COMP-002 must call `recover_pending()` during startup; that integration remains pending because COMP-002 is not yet implemented.
 
 ### AUD-006-004 — Timeout scope is narrower than ADR-002
 **Severity:** Medium  
@@ -43,7 +43,7 @@ The current unit tests use a test inbox and directory. They do not establish pro
 
 ### AUD-006-006 — Independent review and fresh validation are outstanding
 **Severity:** Medium  
-PR #20 has no submitted reviews. The recorded CI run passed, but this audit did not execute a fresh local test suite. Require an independent reviewer for `layer.py` and `validation.py`, then rerun the full CI matrix on the final head SHA.
+PR #20 has no submitted reviews. The initial audit commit passed CI. The new persistence implementation requires a fresh final-head CI pass. Require an independent reviewer for `layer.py` and `validation.py`, then rerun the full CI matrix on the final head SHA.
 
 ## Progress update (2027-01-01)
 
