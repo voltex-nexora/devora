@@ -17,7 +17,17 @@ def make_task(*, status: TaskState = TaskState.RUNNING, retry_count: int = 0) ->
         expected_output=ExpectedOutput(format="code", acceptance_criteria=()),
         status=status,
         retry_count=retry_count,
-        attempt_id="attempt-1",
+        attempt_id=(
+            "attempt-1"
+            if status
+            in {
+                TaskState.ASSIGNED,
+                TaskState.ACCEPTED,
+                TaskState.RUNNING,
+                TaskState.VALIDATING,
+            }
+            else None
+        ),
         assigned_agent="AG-01" if status in {
             TaskState.ASSIGNED,
             TaskState.ACCEPTED,
