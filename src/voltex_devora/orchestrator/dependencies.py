@@ -2,8 +2,8 @@
 
 from collections.abc import Iterable
 
-from voltex_devora.core.models.task import Priority, Task
 from voltex_devora.core.models.states import TaskState
+from voltex_devora.core.models.task import Priority, Task
 
 _PRIORITY_ORDER = {
     Priority.HIGH: 0,
