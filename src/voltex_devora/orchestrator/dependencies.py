@@ -19,7 +19,6 @@ def ready_tasks(tasks: Iterable[Task]) -> tuple[Task, ...]:
     projection and deliberately does not mutate or cache the task graph.
     """
     records = tuple(tasks)
-    by_id = {task.task_id: task for task in records}
     completed = {
         task.task_id for task in records if task.status is TaskState.COMPLETED
     }
