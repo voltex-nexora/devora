@@ -27,6 +27,7 @@ def make_task(*, status: TaskState = TaskState.RUNNING, retry_count: int = 0) ->
         assigned_agent="AG-01" if active else None,
     )
 
+
 def test_retry_requires_every_safety_gate() -> None:
     task = make_task()
 
