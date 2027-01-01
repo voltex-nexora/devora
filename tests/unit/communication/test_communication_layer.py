@@ -381,7 +381,6 @@ def test_results_of_cancelled_tasks_are_ignored(tmp_path: Path) -> None:
     run(tmp_path, scenario)
 
 
-
 def test_recovery_discards_held_messages_for_cancelled_attempt(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
         await world.assign()
@@ -394,6 +393,7 @@ def test_recovery_discards_held_messages_for_cancelled_attempt(tmp_path: Path) -
         assert saved == (1, ())
 
     run(tmp_path, scenario)
+
 
 def test_assignment_runs_once_and_is_marked(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
