@@ -1,8 +1,8 @@
 """In-process exclusive resource reservations for COMP-002 scheduling."""
 
 import asyncio
-from dataclasses import dataclass
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
