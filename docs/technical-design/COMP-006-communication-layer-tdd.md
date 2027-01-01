@@ -65,9 +65,9 @@ Delivery is at least once: a crash between delivery and `mark_dispatched` sends 
 - For a state-changing message, COMP-002 passes the ID to the State Manager, which records it in the same transaction. If that fails, the message is not marked.
 - For other messages, such as progress, the layer records the ID after the inbox accepts the message.
 - Messages of one attempt are handled one at a time. Different attempts run in parallel.
-- A sequenced message that arrives early is held. If the gap is not filled in time, `SEQUENCE_GAP` is recorded and the inbox is told.
+- A sequenced message that arrives early is persisted with its attempt cursor. Startup recovery restores held messages and resumes the gap timer. If the gap is not filled in time, `SEQUENCE_GAP` is recorded and the inbox is told.
 
-This needs one new read method, `UnitOfWork.is_processed(message_id)`.
+The State Manager storage contract also persists per-attempt ordering state so held messages can be restored after restart.
 
 ## 7. Timeouts
 
@@ -96,7 +96,7 @@ The following are implementation choices recorded during initial development. Th
 
 | ID | Question | Recommendation |
 |---|---|---|
-| CL-DEC-001 | Are held messages and expected sequence numbers persisted? | No. After a restart the Orchestrator checks each active attempt |
+| CL-DEC-001 | Are held messages and expected sequence numbers persisted? | Yes. SQLite stores the attempt cursor and held messages; the Orchestrator calls `recover_pending()` during startup to resume processing and gap timers |
 | CL-DEC-002 | How long to wait for a missing sequence number? | A new setting, default 30 seconds |
 | CL-DEC-003 | ADR-002 section 12.3 also names result submission and processing timeouts. | Cover result submission with the execution timeout; add no processing timeout while transport is in-process |
 | CL-DEC-004 | ADR-002 section 12.2 asks to preserve the previous outcome of a duplicate. | Do not store outcomes yet: drop duplicates and log them |
@@ -107,4 +107,4 @@ The following are implementation choices recorded during initial development. Th
 - Cancelling a task releases an agent that is waiting for an approval decision.
 - An assignment is marked dispatched after the acknowledgement is settled, including a timeout or a handler failure.
 - A `task_cancel` whose handler raises stays pending and is retried on the next dispatch.
-- Per-attempt ordering state is kept in memory until the process ends.
+- Per-attempt ordering cursor and held messages are persisted in SQLite. The in-memory lock and timer are recreated after restart by `recover_pending()`.
