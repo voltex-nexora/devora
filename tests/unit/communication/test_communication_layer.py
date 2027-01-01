@@ -381,6 +381,20 @@ def test_results_of_cancelled_tasks_are_ignored(tmp_path: Path) -> None:
     run(tmp_path, scenario)
 
 
+
+def test_recovery_discards_held_messages_for_cancelled_attempt(tmp_path: Path) -> None:
+    async def scenario(world: World) -> None:
+        await world.assign()
+        await world.channel.send(progress(2))
+        await world.move(TaskState.CANCELLED)
+        await world.restart()
+        assert world.inbox.received == []
+        async with world.storage.transaction() as unit:
+            saved = await unit.load_message_ordering("T1", "A1")
+        assert saved == (1, ())
+
+    run(tmp_path, scenario)
+
 def test_assignment_runs_once_and_is_marked(tmp_path: Path) -> None:
     async def scenario(world: World) -> None:
         await world.assign(outbox=(message("task_assignment", ASSIGNMENT),))
