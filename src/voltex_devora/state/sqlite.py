@@ -276,7 +276,8 @@ class SqliteUnitOfWork:
             "INSERT INTO communication_ordering "
             "(task_id, attempt_id, expected_sequence, held_messages) VALUES (?, ?, ?, ?) "
             "ON CONFLICT(task_id, attempt_id) DO UPDATE SET "
-            "expected_sequence = excluded.expected_sequence, held_messages = excluded.held_messages",
+            "expected_sequence = excluded.expected_sequence, "
+            "held_messages = excluded.held_messages",
             task_id,
             attempt_id,
             expected_sequence,
